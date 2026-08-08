@@ -149,7 +149,7 @@ When information conflicts, use the following precedence order:
 2. Repository Truth Policy.
 3. `REPOSITORY_STANDARD.md`
 4. Frozen repository specifications.
-5. Current workspace context (`@workspace`, `@file`).
+5. Current workspace context (`@codebase`, `@file`).
 
 Never allow generated suggestions to override repository governance.
 

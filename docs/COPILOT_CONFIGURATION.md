@@ -7,11 +7,13 @@
 > **Authority:** Repository Standard
 >
 > **Depends On:**
+>
 > - REPOSITORY_STANDARD.md
 > - AI_WORKFLOW_SPECIFICATION.md
 > - AI_DEVELOPMENT_WORKFLOW.md
 >
 > **Consumed By:**
+>
 > - .github/copilot-instructions.md
 > - .github/prompts/
 > - GitHub Copilot Agent
@@ -278,7 +280,7 @@ Context should be reset between unrelated engineering tasks.
 
 Repository context shall be grounded using:
 
-- @workspace
+- @codebase
 - @file
 - Repository Instructions
 - Prompt Files
