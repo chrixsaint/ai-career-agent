@@ -1,17 +1,15 @@
 # AI Development Workflow
 
-The recommended engineering workflow is:
+> **Status:** Frozen
+>
+> **Lifecycle:** Workflow Document
 
-1. Research with NotebookLM.
-2. Verify against official documentation.
-3. Design and review architecture with ChatGPT.
-4. Validate architectural decisions with NotebookLM.
-5. Plan implementation with NotebookLM and ChatGPT.
-6. Implement with Claude Code.
-7. Verify the implementation.
-8. Update project documentation.
-9. Update project status.
-10. Commit and push.
+The repository establishes two related but distinct workflow views:
+
+- A broader development process, derived from the workflow specification, which follows this sequence: Research; Verification of Official Documentation; Architecture Design & Engineering Review; Architecture Validation; Implementation Planning; Incremental Implementation; Verification (Tests, Builds, Ruff); Documentation Synchronization; Project Status Update; Final Audit; Commit & Push.
+- A canonical implementation-package lifecycle, derived from the canonical engineering workflow, which explicitly preserves these governed stages: Planning, Human Approval, GitHub Copilot Implementation, Verification, Review, NotebookLM Evidence Audit, ChatGPT Engineering Review, Final NotebookLM Evidence Audit, Freeze, and PROJECT_STATUS Update.
+
+The playbook should therefore describe the broader development process in human-readable terms while preserving the canonical implementation-package lifecycle terminology exactly.
 
 Each tool contributes a different capability.
 
@@ -21,13 +19,13 @@ Each tool contributes a different capability.
 
 The project uses specialized AI tools throughout the development lifecycle.
 
-| Activity                          | Primary Tool  | Responsibility                                                                                             |
-| --------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| Documentation Research            | NotebookLM    | Research official documentation, verify engineering decisions, and validate documentation consistency.     |
-| Architecture & Engineering Design | ChatGPT       | Design system architecture, evaluate engineering trade-offs, and assist with long-term technical planning. |
-| Implementation                    | Claude Code   | Implement source code, refactor modules, and follow the repository's coding standards.                     |
-| Production Runtime AI             | Google Gemini | Primary AI provider for Job Intelligence and AI Assistance features.                                       |
-| Production Runtime Fallback       | Groq          | Fallback AI provider for resilient inference when the primary provider is unavailable.                     |
+| Activity                          | Primary Tool   | Responsibility                                                                                             |
+| --------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Documentation Research            | NotebookLM     | Research official documentation, verify engineering decisions, and validate documentation consistency.     |
+| Architecture & Engineering Design | ChatGPT        | Design system architecture, evaluate engineering trade-offs, and assist with long-term technical planning. |
+| Implementation                    | GitHub Copilot | Implement source code, refactor modules, and follow the repository's coding standards.                     |
+| Production Runtime AI             | Google Gemini  | Primary AI provider for Job Intelligence and AI Assistance features.                                       |
+| Production Runtime Fallback       | Groq           | Fallback AI provider for resilient inference when the primary provider is unavailable.                     |
 
 Each tool should be used for the responsibilities where it provides the greatest value.
 
@@ -43,35 +41,67 @@ Every implementation task must follow this workflow to keep the repository, docu
 Research
         │
         ▼
-Design
+Verification of Official Documentation
         │
         ▼
-Implement
+Architecture Design & Engineering Review
         │
         ▼
-Verify implementation
+Architecture Validation
         │
         ▼
-Determine commit message
+Implementation Planning
         │
         ▼
-Update documentation (if required)
+Incremental Implementation
         │
         ▼
-Update PROJECT_STATUS.md
-    • Current Phase
-    • Completed Milestones
-    • Last Completed Milestone
-    • Last Commit
+Verification (Tests, Builds, Ruff)
         │
         ▼
-git add .
+Documentation Synchronization
         │
         ▼
-git commit -m "<same commit message>"
+Project Status Update
         │
         ▼
-git push
+Final Audit
+        │
+        ▼
+Commit & Push
+```
+
+For implementation-package lifecycle governance, preserve the canonical sequence as a separate note:
+
+```text
+Planning
+        │
+        ▼
+Human Approval
+        │
+        ▼
+GitHub Copilot Implementation
+        │
+        ▼
+Verification
+        │
+        ▼
+Review
+        │
+        ▼
+NotebookLM Evidence Audit
+        │
+        ▼
+ChatGPT Engineering Review
+        │
+        ▼
+Final NotebookLM Evidence Audit
+        │
+        ▼
+Freeze
+        │
+        ▼
+PROJECT_STATUS Update
 ```
 
 ## Workflow Rules

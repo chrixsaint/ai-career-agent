@@ -7,24 +7,24 @@
 ### 1. Current Repository State
 
 * **Active Phase:** Phase 2 – Job Collection
-* **Active Milestone:** Job Source Abstraction
+* **Active Milestone:** Job Normalization (Define Pydantic data contracts)
 * **Workflow Position:** Phase 2 Implementation
 
 ### 2. Last Completed Implementation
 
-* **Last Completed Deliverable:** `review-code-health-endpoint.md` (Frozen)
-* **Last Commit:** `chore: freeze AI engineering environment`
+* **Last Completed Deliverable:** `AI_DEVELOPMENT_PLAYBOOK.md` (Frozen)
+* **Last Commit:** `docs: freeze AI development playbook`
 * **Status:** Frozen
 
 ### 3. Active Implementation Package
 
-* **Objective:** Resume Phase 2 implementation beginning with the Job Source Abstraction milestone.
+* **Objective:** Define and formalize Pydantic data contracts for the Job Normalization milestone.
 * **Governing Plan:** `ROADMAP.md`
 * **Active Files:** `app/services/collection/base.py`
 
 ### 4. Immediate Next Step
 
-* **Task:** Implement the next approved Phase 2 Job Source Abstraction work package using the frozen GitHub Copilot prompt library.
+* **Task:** Implement the approved Phase 2 Job Normalization work package by introducing the milestone's Pydantic data contracts.
 
 ### 5. Blockers & Research Gaps
 
@@ -36,12 +36,12 @@
 | Repository Layer | Readiness State | Governing Standard |
 | ---              | ---             | ---                |
 | Governance       | Frozen          | `REPOSITORY_STANDARD.md` |
-| Workflow         | Frozen          | `AI_DEVELOPMENT_WORKFLOW.md` |
+| Workflow         | Frozen          | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
 | Tooling          | Validated       | `COPILOT_CONFIGURATION.md` |
 | Implementation   | Ready for Phase 2 Implementation | GitHub Copilot Prompt Library |
 
 ---
 
-**Last Updated:** 2026-08-08
+**Last Updated:** 2026-08-09
 
 **Traceability:** `ROADMAP.md`

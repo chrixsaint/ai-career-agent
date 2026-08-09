@@ -1,6 +1,6 @@
 # GitHub Copilot Configuration
 
-> **Status:** Draft
+> **Status:** Frozen
 >
 > **Lifecycle:** Governance Document
 >
@@ -319,17 +319,76 @@ Repository Instructions shall remain synchronized with repository governance.
 
 ## VERIFIED FACT
 
-Reusable repository intelligence shall be maintained inside **.github/prompts/**. Physical prompt implementations must be generated from and remain synchronized with frozen specifications located in **docs/specifications/prompts/**.
+Reusable repository intelligence shall be maintained inside **.github/prompts/**.
 
-Prompt categories include:
-
-- Permanent
-- Reusable
-- Task-specific
-- Experimental
+Physical prompt implementations shall be generated from and remain synchronized with frozen specifications located in **docs/specifications/prompts/**.
 
 Permanent prompts require Human Developer approval before becoming repository assets.
 
+---
+
+## 14.1 Prompt Classification
+
+Repository prompt implementations are classified according to their role within the engineering workflow.
+
+### Always Required
+
+These prompts are required for every implementation package unless repository governance explicitly states otherwise.
+
+| Prompt | Purpose |
+|---------|---------|
+| `implementation-plan.prompt.md` | Produce the approved implementation strategy before implementation begins. |
+| `review-code.prompt.md` | Produce the adversarial engineering review before Human Approval. |
+
+---
+
+### Conditionally Required
+
+These prompts are required only when their trigger conditions are satisfied.
+
+| Prompt | Trigger Condition | Purpose |
+|---------|------------------|---------|
+| `refactor-module.prompt.md` | The implementation package modifies source code. | Perform governed implementation while preserving architecture and observable behavior. |
+| `generate-tests.prompt.md` | The implementation package introduces or modifies executable source code requiring repository verification. | Produce verification tests and supporting verification commands. |
+
+---
+
+### Recovery Only
+
+These prompts are executed only when an Engineering Review or NotebookLM Evidence Audit identifies mandatory corrections.
+
+| Prompt | Trigger Condition | Purpose |
+|---------|------------------|---------|
+| `implement-approved-corrections.prompt.md` | Mandatory corrections have been approved by the Human Developer. | Apply only the approved corrections while preserving engineering intent. |
+
+---
+
+### Finalization Only
+
+These prompts are executed after implementation and verification have completed.
+
+| Prompt | Trigger Condition | Purpose |
+|---------|------------------|---------|
+| `sync-documentation.prompt.md` | Implementation changes require documentation synchronization. | Synchronize repository documentation with implemented repository truth. |
+| `generate-commit.prompt.md` | The implementation package is approved and ready for commit. | Generate the evidence-based commit message according to repository standards. |
+
+---
+
+## 14.2 Prompt Dependencies
+
+Prompt execution follows repository governance.
+
+- `implementation-plan.prompt.md` precedes implementation activities.
+- `refactor-module.prompt.md` depends on an approved Implementation Plan.
+- `generate-tests.prompt.md` depends on applicable implementation changes.
+- `review-code.prompt.md` depends on the completed implementation package and available verification evidence.
+- `implement-approved-corrections.prompt.md` depends on approved Engineering Review or NotebookLM Evidence Audit findings.
+- `sync-documentation.prompt.md` depends on completed implementation and verification.
+- `generate-commit.prompt.md` depends on successful completion of all required workflow activities and Human Approval.
+
+Prompt implementations shall remain synchronized with their corresponding frozen prompt specifications.
+
+Prompt classification shall remain consistent with repository governance and shall not be modified independently of the governing prompt specifications.
 ---
 
 # 15. Verification Requirements
@@ -452,10 +511,11 @@ Every GitHub Copilot interaction shall remain subordinate to repository governan
 
 **Current Status**
 
-Draft
+Frozen
 
-This document shall not become **Frozen** until:
+This document is now **Frozen** because:
 
+- Final NotebookLM Evidence Audit is complete.
 - Engineering Review is complete.
 - NotebookLM verification confirms consistency with repository governance.
 - Official GitHub documentation supports all VERIFIED FACT classifications.
