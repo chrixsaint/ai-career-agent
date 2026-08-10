@@ -1,0 +1,5 @@
+"""Collection subsystem constants."""
+
+DEFAULT_HTTP_TIMEOUT_SECONDS = 20.0
+DEFAULT_JOOBLE_SEARCH_KEYWORDS = "python"
+DEFAULT_JOOBLE_SEARCH_LOCATION = ""
