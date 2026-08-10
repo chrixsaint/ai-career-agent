@@ -125,6 +125,18 @@ Prerequisite: Review **DATABASE_ARCHITECTURE.md** and **DATABASE_SCHEMA.md** bef
 - **Verification**: Create a `MockCollector` and verify it returns standardized job data.
 - **Definition of Done**: Collectors are modular and adhere to the Single Responsibility Principle.
 
+#### **Milestone: Job normalization**
+
+- **Objective**: Transform raw collection output into a consistent internal representation.
+- **Official Documentation**: [Pydantic: Response Model](https://fastapi.tiangolo.com/tutorial/response-model/).
+- **Completion Criteria**: All jobs share a common schema regardless of source.
+- **Execution Tasks**:
+  1. Implement a normalization service to clean and map fields.
+  2. Enforce data types and constraints using Pydantic.
+- **Verification**: Validate normalized data against the `Job` schema.
+- **Definition of Done**: The system produces a clean, standardized collection of job postings.
+
+
 #### **Milestone: Public API integration**
 
 - **Objective**: Implement collectors for external job listing APIs.
@@ -147,16 +159,6 @@ Prerequisite: Review **DATABASE_ARCHITECTURE.md** and **DATABASE_SCHEMA.md** bef
 - **Verification**: Compare collected data against the source career page content.
 - **Definition of Done**: Direct company listings are integrated into the collection pipeline.
 
-#### **Milestone: Job normalization**
-
-- **Objective**: Transform raw collection output into a consistent internal representation.
-- **Official Documentation**: [Pydantic: Response Model](https://fastapi.tiangolo.com/tutorial/response-model/).
-- **Completion Criteria**: All jobs share a common schema regardless of source.
-- **Execution Tasks**:
-  1. Implement a normalization service to clean and map fields.
-  2. Enforce data types and constraints using Pydantic.
-- **Verification**: Validate normalized data against the `Job` schema.
-- **Definition of Done**: The system produces a clean, standardized collection of job postings.
 
 #### **Milestone: Duplicate detection**
 
