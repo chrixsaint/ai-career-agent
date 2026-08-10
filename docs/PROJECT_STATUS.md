@@ -7,24 +7,29 @@
 ### 1. Current Repository State
 
 - **Active Phase:** Phase 2 – Job Collection
-- **Active Milestone:** Public API integration
-- **Workflow Position:** Phase 2 Implementation (Next package)
+- **Active Milestone:** Company career page collection
+- **Workflow Position:** Phase 2 Planning – Step 1 (Company career page collection; Public API integration Freeze complete)
 
 ### 2. Last Completed Implementation
 
-- **Last Completed Deliverable:** Job Normalization (Define Pydantic data contracts) (Frozen)
+- **Last Completed Deliverable:** Public API integration (Frozen)
 - **Last Commit:** `docs: freeze AI development playbook`
 - **Status:** Frozen
+- **Verified Completion Evidence:**
+  - `ruff check .` — passed
+  - `ruff format . --check` — passed
+  - `pytest` — all tests passed
+  - Final NotebookLM Evidence Audit — APPROVED FOR FREEZE (2026-08-10)
 
 ### 3. Active Implementation Package
 
-- **Objective:** Implement the Public API integration milestone for Phase 2 Job Collection.
+- **Objective:** Implement specialized scraping or collection logic for target domains.
 - **Governing Plan:** `ROADMAP.md`
-- **Active Files:** `app/services/collection/base.py`, `app/services/collection/models.py`
+- **Active Files:** Pending package planning/approval for company-source collector implementation scope.
 
 ### 4. Immediate Next Step
 
-- **Task:** Begin the approved Phase 2 Public API integration package following the completed Job Normalization freeze.
+- **Task:** Begin the approved Phase 2 Company career page collection package following the completed Public API integration freeze.
 
 ### 5. Blockers & Research Gaps
 
@@ -33,15 +38,15 @@
 
 ### 6. Artifact Readiness Summary
 
-| Repository Layer | Readiness State                                            | Governing Standard                             |
-| ---------------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| Governance       | Frozen                                                     | `REPOSITORY_STANDARD.md`                       |
-| Workflow         | Frozen                                                     | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
-| Tooling          | Validated                                                  | `COPILOT_CONFIGURATION.md`                     |
-| Implementation   | Job Normalization Frozen; ready for Public API integration | GitHub Copilot Prompt Library                  |
+| Repository Layer | Readiness State                                                         | Governing Standard                             |
+| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| Governance       | Frozen                                                                  | `REPOSITORY_STANDARD.md`                       |
+| Workflow         | Frozen                                                                  | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
+| Tooling          | Validated                                                               | `COPILOT_CONFIGURATION.md`                     |
+| Implementation   | Public API integration Frozen; ready for Company career page collection | GitHub Copilot Prompt Library                  |
 
 ---
 
-**Last Updated:** 2026-08-09
+**Last Updated:** 2026-08-10
 
 **Traceability:** `ROADMAP.md`
