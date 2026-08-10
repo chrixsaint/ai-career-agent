@@ -7,33 +7,32 @@
 ### 1. Current Repository State
 
 - **Active Phase:** Phase 2 – Job Collection
-- **Active Milestone:** Duplicate detection
-- **Workflow Position:** Phase 2 Planning – Step 1 (Duplicate detection; Company career page collection Freeze complete)
+- **Active Milestone:** Duplicate detection (Frozen)
+- **Workflow Position:** Phase 2 Implementation – Duplicate detection Frozen
 
 ### 2. Last Completed Implementation
 
-- **Last Completed Deliverable:** Company career page collection (Frozen)
+- **Last Completed Deliverable:** Duplicate detection (Frozen)
 - **Last Commit:** `docs: freeze AI development playbook`
 - **Status:** Frozen
 - **Verified Completion Evidence:**
   - `ruff check .` — passed
   - `ruff format . --check` — passed
-  - `pytest -q` — 14 passed
-  - Live Greenhouse verification — 553 normalized jobs
-  - Live Greenhouse verification — 553 unique URLs
-  - Live Greenhouse verification — 0 duplicates
-  - ChatGPT Engineering Review — passed / no blocking issues
-  - NotebookLM Evidence Audit — APPROVED FOR FREEZE
+  - `pytest -q` — 21 passed
+  - Processing-layer duplicate detection implementation — approved and frozen
+  - Known-duplicate verification — duplicates filtered and first-seen ordering preserved
+  - Temporary duplicate-detection evidence package — approved for freeze
+  - Human approval — APPROVED FOR FREEZE
 
 ### 3. Active Implementation Package
 
-- **Objective:** Implement deterministic duplicate detection for normalized collected jobs.
+- **Objective:** Duplicate detection implementation completed and frozen under the approved processing-layer boundary.
 - **Governing Plan:** `ROADMAP.md`
-- **Active Files:** Pending package planning/approval for duplicate detection implementation scope.
+- **Active Files:** Duplicate detection implementation package frozen; no further source/test changes required for this milestone.
 
 ### 4. Immediate Next Step
 
-- **Task:** Begin the approved Phase 2 Duplicate detection package following the completed Company career page collection freeze.
+- **Task:** Preserve the completed Duplicate detection Freeze state in repository status and workflow documentation according to the canonical lifecycle rules.
 
 ### 5. Blockers & Research Gaps
 
@@ -42,12 +41,12 @@
 
 ### 6. Artifact Readiness Summary
 
-| Repository Layer | Readiness State                                                                                     | Governing Standard                             |
-| ---------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Governance       | Frozen                                                                                              | `REPOSITORY_STANDARD.md`                       |
-| Workflow         | Frozen                                                                                              | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
-| Tooling          | Validated                                                                                           | `COPILOT_CONFIGURATION.md`                     |
-| Implementation   | Public API integration Frozen; Company career page collection Frozen; ready for Duplicate detection | GitHub Copilot Prompt Library                  |
+| Repository Layer | Readiness State                                                                                  | Governing Standard                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Governance       | Frozen                                                                                           | `REPOSITORY_STANDARD.md`                       |
+| Workflow         | Frozen                                                                                           | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
+| Tooling          | Validated                                                                                        | `COPILOT_CONFIGURATION.md`                     |
+| Implementation   | Public API integration Frozen; Company career page collection Frozen; Duplicate detection Frozen | GitHub Copilot Prompt Library                  |
 
 ---
 
