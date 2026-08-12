@@ -1,132 +1,150 @@
+
 # Canonical Repository Engineering Workflow
 
-> **Status:** Frozen
->
-> **Lifecycle:** Governance Document
+**Status:** Frozen
+**Lifecycle:** Governance Document
 
 This document defines the reusable engineering workflow for every repository change, derived from the frozen standards of the **AI Career Agent** project.
 
 ---
 
-### **1. Planning (Step 5)**
+##### **1. Planning (Step 5)**
 
-- **Responsible Actor:** GitHub Copilot (`/implementation-plan`).
+- **Responsible Actor:** NotebookLM and Human Developer.
 - **Required Inputs:** Implementation objective (milestone or task), technical context (governing requirements, architecture, or data contracts).
-- **Required Outputs:** A standardized **Implementation Plan** checklist.
-- **Observable Evidence:** Markdown checklist containing affected files, implementation sequence, and verification commands.
+- **Required Outputs:** An authoritative, modular simulation plan pre-loaded into the active implementation specification file (`docs/audit/temporary/<package-name>/mini-task-X-implementation-specification.md`).
+- **Observable Evidence:** Physical presence of the approved specification file in the temporary directory containing exact authorized files, protected files, implementation sequence, verification commands, and stop conditions.
 - **Governing Repository Documents:** `docs/AI_DEVELOPMENT_WORKFLOW.md`, `docs/specifications/prompts/implementation-plan.prompt.specification.md`.
 
 ---
 
-### **2. Human Approval (Implementation Gate)**
+##### **2. Human Approval (Implementation Gate)**
 
 - **Responsible Actor:** Human Developer.
-- **Required Inputs:** Implementation Plan produced in Step 1.
-- **Required Outputs:** Explicit approval to proceed.
-- **Observable Evidence:** Documentation of approval (for example, chat history or an "Approved" status in project tracking).
+- **Required Inputs:** The pre-change simulation checklist produced in Step 1 (`mini-task-X-implementation-specification.md`).
+- **Required Outputs:** Explicit human authorization to proceed with implementation.
+- **Observable Evidence:** Unambiguous approval noted in the chat history or project tracking tools.
 - **Governing Repository Documents:** `docs/COPILOT_CONFIGURATION.md`, `docs/REPOSITORY_STANDARD.md`.
 
 ---
 
-### **3. GitHub Copilot Implementation (Step 6)**
+##### **3. GitHub Copilot Implementation (Step 6)**
 
-- **Responsible Actor:** GitHub Copilot (`/refactor-module` or standard Chat/Agent implementation).
-- **Required Inputs:** Approved Implementation Plan and existing source code.
-- **Required Outputs:** Updated source code or new artifacts.
-- **Observable Evidence:** Physical implementation diffs and confirmation of Single Responsibility Principle (SRP) adherence.
+- **Responsible Actor:** GitHub Copilot using approved implementation workflows.
+- **Required Inputs:** Approved `mini-task-X-implementation-specification.md` and current source code.
+- **Required Outputs:** Incremental changes to authorized code or test files.
+- **Observable Evidence:** Physical worktree modifications matching the authorized file scope exactly.
 - **Governing Repository Documents:** `docs/CODING_STANDARDS.md`, `docs/ARCHITECTURE.md`, `docs/PACKAGE_STRUCTURE.md`.
 
 ---
 
-### **4. Verification (Step 7)**
+##### **4. Verification (Step 7)**
 
-- **Responsible Actor:** GitHub Copilot (`/generate-tests`).
-- **Required Inputs:** New source code and functional requirements.
-- **Required Outputs:** Executable Python tests (pytest + AsyncClient) and a test coverage summary.
-- **Observable Evidence:** Successful execution of `ruff check .`, `ruff format . --check`, and `pytest`.
+- **Responsible Actor:** GitHub Copilot and Human Developer.
+- **Required Inputs:** Newly implemented code and verification requirements.
+- **Required Outputs:** Executable test suites, passing checks, and Copilot's complete response persisted in `docs/audit/temporary/<package-name>/copilot-mini-task-X-correction-report.md`.
+- **Observable Evidence:** Verbatim terminal commands, raw outputs, exit codes, test results, and implementation findings contained in the complete Copilot response.
 - **Governing Repository Documents:** `docs/CODING_STANDARDS.md`, `docs/COPILOT_CONFIGURATION.md`.
 
 ---
 
-### **5. Review (Steps 7 & 10 Transition)**
-
-- **Responsible Actor:** GitHub Copilot (`/review-code`).
-- **Required Inputs:** Implementation objective, approved implementation plan, implementation diff, and governing technical context.
-- **Required Outputs:** **Review Audit Report** (Markdown).
-- **Observable Evidence:** Adversarial assessment of correctness, standards compliance, and verification results.
-- **Governing Repository Documents:** `docs/specifications/prompts/review-code.prompt.specification.md`.
-
----
-
-### **6. NotebookLM Evidence Audit**
+##### **5. NotebookLM Independent Evidence Audit**
 
 - **Responsible Actor:** NotebookLM (Independent Verifier).
 - **Required Inputs:**
-  - Review Audit Report
-  - Verification Evidence containing the observable outputs required by repository governance
-- **Required Outputs:** Evidence Audit findings classified as:
-  - Verified Repository Truth
-  - Supported Engineering Recommendation
-  - Unsupported Statement
-  - Requires Additional Evidence
-- **Observable Evidence:** Repository citations and observable verification evidence supporting every finding.
+  - `docs/audit/temporary/<package-name>/mini-task-X-implementation-specification.md`
+  - `docs/audit/temporary/<package-name>/copilot-mini-task-X-correction-report.md`
+  - Physical mirror copies of files actually modified or created during the implementation turn, stored under `current-state/`.
+- **Required Outputs:** Independent, rigorous verification of correctness, scope isolation, and compliance.
+- **Observable Evidence:** Audit findings supported by the physical mirrors, Copilot's complete correction report, and the authoritative implementation specification.
 - **Governing Repository Documents:** `docs/REPOSITORY_STANDARD.md`.
 
 ---
 
-### **7. ChatGPT Engineering Review**
+##### **6. ChatGPT Intermediary Review**
 
-- **Responsible Actor:** ChatGPT.
-- **Required Inputs:** Engineering artifact together with the governing repository documents required for its review.
-- **Required Outputs:** Engineering Review that corrects factual inaccuracies, contradictions, unsupported statements, and engineering defects while preserving engineering intent.
-- **What ChatGPT must NEVER modify:**
-  - Frozen repository governance
-  - Repository truth
-  - Engineering intent without evidence
+- **Responsible Actor:** ChatGPT (Intermediary).
+- **Required Inputs:** NotebookLM's independent audit findings and the current physical repository state.
+- **Required Outputs:** The exact minimum correction instructions required to resolve identified defects, written into or provided for incorporation into `mini-task-X-implementation-specification.md`.
+- **Observable Evidence:** The implementation specification contains clear, non-innovative instructions for Copilot to execute.
 - **Governing Repository Documents:** `docs/AI_DEVELOPMENT_PLAYBOOK.md`.
 
 ---
 
-### **8. Final NotebookLM Evidence Audit**
+##### **7. Correction Loop Execution**
 
-- **Responsible Actor:** NotebookLM.
-- **Objective:** Independently verify the Engineering Review before Freeze.
-- **Required Inputs:**
-  - Reviewed engineering artifact
-  - Engineering Review
-  - Observable repository evidence
-- **Observable Evidence:** Every accepted statement must be supported by uploaded repository evidence.
+- **Responsible Actor:** GitHub Copilot.
+- **Required Inputs:** The corrected `mini-task-X-implementation-specification.md`.
+- **Required Outputs:** Targeted corrections applied strictly to authorized files, with the complete Copilot response appended to or persisted in `copilot-mini-task-X-correction-report.md`.
+- **Observable Evidence:** Verification commands passing cleanly with exit code `0`.
+- **Loop Rule:** The NotebookLM audit → ChatGPT intermediary review → specification correction → Copilot correction cycle repeats until NotebookLM issues a final `PASS / SAFE TO KEEP` verdict.
 - **Governing Repository Documents:** `docs/AI_WORKFLOW_SPECIFICATION.md`.
 
 ---
 
-### **9. Freeze (Lifecycle Gate)**
+##### **8. Documentation Synchronization**
+
+- **Responsible Actor:** GitHub Copilot and Human Developer.
+- **Required Inputs:** Completed and verified implementation diffs and the project-wide documentation set.
+- **Required Outputs:** Synchronized documentation matching implemented repository truth exactly, when documentation changes are required by the milestone.
+- **Observable Evidence:** Documentation updates contain no speculative designs and do not modify frozen governance without explicit authorization.
+- **Governing Repository Documents:** `docs/specifications/prompts/sync-documentation.prompt.specification.md`.
+
+---
+
+##### **9. Freeze (Lifecycle Gate)**
 
 - **Responsible Actor:** Human Developer.
-- **Required Inputs:** Successful NotebookLM Evidence Audit.
-- **Required Outputs:** Artifact lifecycle advanced to **Frozen** or **Released**, as appropriate.
-- **Observable Evidence:** Repository lifecycle state updated in accordance with repository governance.
+- **Required Inputs:** Successful, non-truncated final NotebookLM audit issuing `PASS / SAFE TO KEEP`.
+- **Required Outputs:** Human sign-off advancing the milestone lifecycle state to `Frozen` or `Released`.
+- **Observable Evidence:** Explicit human freeze approval recorded in the session chat or project tracking.
 - **Governing Repository Documents:** `docs/REPOSITORY_STANDARD.md`.
 
 ---
 
-### **10. PROJECT_STATUS Update**
+##### **10. PROJECT_STATUS Update & Purge**
 
 - **Responsible Actor:** GitHub Copilot and Human Developer.
-- **Required Inputs:** Completed and verified implementation package.
-- **Required Outputs:** Updated `docs/PROJECT_STATUS.md`.
-- **Observable Evidence:** Updated implementation status, completed deliverable, and traceability information.
-- **Governing Repository Documents:** `docs/REPOSITORY_STANDARD.md`.
+- **Required Inputs:** Completed, verified, and human-approved frozen implementation package.
+- **Required Outputs:**
+  1. `docs/PROJECT_STATUS.md` updated to record the completed milestone as `Frozen`.
+  2. The temporary directory `docs/audit/temporary/<package-name>/` completely deleted from the physical workspace.
+- **Observable Evidence:** Physical absence of the temporary package directory and the updated milestone state in `PROJECT_STATUS.md`.
+- **Governing Repository Documents:** `docs/REPOSITORY_STANDARD.md`, `docs/AI_DEVELOPMENT_WORKFLOW.md`.
 
-## 11. Workflow Handoff Policy
+---
 
-Temporary engineering artifacts exist solely to support one implementation package.
+##### **11. Commit Preparation & Push**
 
-### 11.1 Temporary Artifact Standards
+- **Responsible Actor:** GitHub Copilot and Human Developer.
+- **Required Inputs:** Approved implementation diffs, tests, documentation updates, and successful final verification.
+- **Required Outputs:** An evidence-based commit message generated inside the Copilot correction report for human approval before committing.
+- **Observable Evidence:** Human-approved atomic commit and push containing only the intended repository changes.
+- **Governing Repository Documents:** `docs/GIT_WORKFLOW.md`, `docs/specifications/prompts/generate-commit.prompt.specification.md`.
 
-Temporary engineering artifacts for an implementation package shall be stored in a package-specific directory at `docs/audit/temporary/<package-name>/`.
+---
 
-The following artifact names are reserved for standard workflow handoffs within that directory:
+#### **12. Workflow Handoff Policy**
+
+Temporary engineering artifacts exist solely to support one active implementation package.
+
+##### **12.1 Temporary Artifact Standards**
+
+To minimize AI service token consumption and avoid redundant documentation tasks, temporary engineering artifacts for an implementation package are strictly consolidated and shall be stored in the milestone-specific directory:
+
+`docs/audit/temporary/<package-name>/`
+
+Only two primary collaborative artifacts are authorized for standard handoffs and local record-keeping:
+
+1. **`mini-task-X-implementation-specification.md`**
+   Pre-generated by NotebookLM as the authoritative implementation plan, simulation checklist, sequential instruction set, and subsequent correction instruction container.
+
+2. **`copilot-mini-task-X-correction-report.md`**
+   Populated by the developer with Copilot's complete, untruncated response, including terminal commands, raw execution output, exit codes, verification results, implementation changes, and final findings.
+
+No other separate intermediate handoff artifacts shall be generated by default.
+
+The following files are therefore prohibited as routine workflow artifacts:
 
 - `plan.md`
 - `logs.md`
@@ -136,99 +154,103 @@ The following artifact names are reserved for standard workflow handoffs within 
 - `correction.md`
 - `commit.md`
 
-These artifacts are temporary and remain available only while the implementation package is active.
+NotebookLM's independent audit and ChatGPT's intermediary review occur through the active specification, correction report, physical mirrors, and chat/specification streams rather than through additional intermediate files.
 
-Every required handoff artifact must be physically persisted in the repository so that downstream workflow stages can continue without relying on transient chat history.
+Every required handoff must occur through the two primary files so downstream workflow stages can continue without relying on transient chat history.
 
-Each handoff stage must read the preceding artifact(s) required for that stage before producing the next artifact.
+---
 
-When the implementation package reaches **Frozen**, **Abandoned**, or **Superseded**, the package-specific temporary artifact directory shall be deleted.
+##### **12.2 Physical Mirror Policy**
 
-They may include:
+When Copilot modifies or creates a source, configuration, or test file and NotebookLM needs to inspect its exact physical contents:
 
-- Implementation Plans
-- Review Audit Reports
-- Engineering Reviews
-- NotebookLM Evidence Audits
-- Verification Logs
-- Correction Reports
-- Commit Message Proposals
+1. ChatGPT identifies the exact changed files from Copilot's complete response and `git status`.
+2. The developer creates exact `.md` mirror copies of **only** those files that were actually modified or created.
+3. The mirrors are stored in:
+   `docs/audit/temporary/<package-name>/current-state/`
+4. The mirrors are uploaded to NotebookLM for independent evidence auditing.
+5. Unchanged files do not require mirrors.
 
-These artifacts are not repository truth.
+These mirrors are temporary evidence artifacts and are not repository truth.
 
-Every engineering workflow handoff must occur through an observable physical artifact unless repository governance explicitly permits another mechanism.
-
-The artifact must contain the information required by the consuming stage to continue the implementation package without relying on transient chat history.
-
-When the implementation package is:
-
-- Frozen;
-- Abandoned; or
-- Superseded;
-
-all temporary implementation artifacts created solely for that package shall be removed from the repository.
+When the implementation package reaches its terminal state — **Frozen**, **Abandoned**, or **Superseded** — the entire package-specific temporary directory shall be completely deleted from the physical workspace.
 
 Repository truth is represented only by the permanent implementation and governance artifacts that remain after completion.
 
-Temporary engineering artifacts may be retained during an active implementation package for planning, implementation, verification, review, correction, and evidence auditing.
+---
 
-## Historical archival of implementation-package artifacts is outside the default repository lifecycle and requires a separate approved archival policy.
+### **13. Consolidated Implementation Cycle**
 
-# Verification Evidence
+The standard implementation cycle is:
 
-## Question
+```text
+                                  [ Milestone Start ]
+                                           │
+                    1. pre-populate: 'mini-task-X-specification.md'
+                                           │
+                                           ▼
+                                 [ Copilot Execution ]
+                                           │
+                    2. populate: 'copilot-mini-task-X-report.md'
+                                (includes terminal logs & diffs)
+                                           │
+                                           ▼
+                               [ NotebookLM Audit Gate ]
+                                    (via mirrors)
+                                      /        \
+                                     /          \
+                            (Fail: Correction)  (Pass: Freeze)
+                                   /              \
+         3. update specification file              4. update PROJECT_STATUS.md
+         & Copilot runs correction                 & Purge temporary directories
+````
 
-Must Ruff and pytest logs be embedded inside the Review Audit Report?
+The actual handoff sequence is therefore:
 
-### Repository Evidence
-
-The repository consistently requires **observable evidence** and states that summaries must not replace observable evidence.
-
-NotebookLM Evidence Audits also require observable evidence before findings can be classified as **Verified Repository Truth**.
-
-The uploaded repository evidence reviewed for this artifact does not explicitly establish whether observable verification evidence must be:
-
-- embedded directly within the Review Audit Report, or
-- supplied through a separate Verification Evidence artifact.
-
-### Determination
-
-Observable verification evidence is required for NotebookLM Evidence Audit.
-
-Based on the uploaded repository evidence reviewed for this artifact, it cannot be concluded that repository governance explicitly requires raw Ruff and pytest logs to be embedded within the Review Audit Report itself.
-
-Whether embedded logs are mandatory or whether a separate Verification Evidence artifact is sufficient remains unresolved by the available repository evidence.
+**NotebookLM simulation/specification**
+→ **Human approval**
+→ **Copilot implementation**
+→ **Copilot complete correction report**
+→ **ChatGPT identifies exact changed files**
+→ **Physical mirrors created**
+→ **NotebookLM independent audit**
+→ **ChatGPT intermediary review**
+→ **Specification updated with exact corrections, if required**
+→ **Copilot correction**
+→ **Repeat until PASS / SAFE TO KEEP**
+→ **Human Freeze approval**
+→ **PROJECT_STATUS update and temporary-directory purge**
+→ **Commit and push**
 
 ---
 
-# Repository Governance Conflicts
+### **14. Repository Truth and Temporary Artifacts**
 
-The following repository governance conflicts remain unresolved and should be synchronized separately from this workflow.
+Temporary artifacts exist only to preserve implementation context and enable independent verification during an active milestone.
 
-1. **Lifecycle Definition Conflict**
-   - `AI_DEVELOPMENT_PLAYBOOK.md` describes a 10-step engineering workflow.
-   - `AI_WORKFLOW_SPECIFICATION.md` and associated prompt specifications describe an 11-step engineering workflow.
+Temporary artifacts:
 
-2. **Primary AI Tool Conflict**
-   - `AI_DEVELOPMENT_PLAYBOOK.md` references Claude Code as the implementation assistant.
-   - Operational prompt files are implemented for GitHub Copilot.
+* are not repository truth;
+* must not become permanent project documentation;
+* must contain only information necessary for the active implementation package;
+* must be physically removed when the package reaches `Frozen`, `Abandoned`, or `Superseded`.
 
-3. **Governance Lifecycle Conflict**
-   - `docs/COPILOT_CONFIGURATION.md` is identified as Draft.
-   - `.github/copilot-instructions.md` depends upon it while simultaneously presenting conflicting lifecycle status.
-
-4. **Review Prompt Alignment**
-   - `review-code.prompt.md` currently instructs the implementation assistant to summarize verification outputs.
-   - `COPILOT_CONFIGURATION.md` states that summaries must not replace observable evidence.
+The permanent repository state consists only of the implementation, tests, configuration, migrations, governance documents, and other explicitly retained project artifacts.
 
 ---
 
-**Open Question**
+### **15. Human Approval Gates**
 
-The uploaded repository evidence does not conclusively establish whether observable verification evidence must be embedded directly inside Review Audit Reports or whether a separate Verification Evidence artifact satisfies repository governance.
+Human approval is required at the following critical points:
+
+1. Before Copilot begins implementation from the NotebookLM specification.
+2. Before any correction that falls outside the originally authorized scope.
+3. Before the milestone is marked `Frozen`.
+4. Before commit/push operations.
+
+A successful automated test suite does not independently constitute human freeze approval.
 
 ---
 
 **Governing Standard:** `docs/REPOSITORY_STANDARD.md`
-
 **Repository:** AI Career Agent

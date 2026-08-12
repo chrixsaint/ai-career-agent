@@ -6,33 +6,33 @@
 
 ### 1. Current Repository State
 
-- **Active Phase:** Phase 2 – Job Collection
-- **Active Milestone:** Duplicate detection (Frozen)
-- **Workflow Position:** Phase 2 Implementation – Duplicate detection Frozen
+- **Active Phase:** Phase 3 – Job Intelligence
+- **Active Milestone:** Recommendation engine
+- **Workflow Position:** Phase 3 Implementation – Career profile filtering Frozen
 
 ### 2. Last Completed Implementation
 
-- **Last Completed Deliverable:** Duplicate detection (Frozen)
+- **Last Completed Deliverable:** Career profile filtering (Frozen)
 - **Last Commit:** `docs: freeze AI development playbook`
 - **Status:** Frozen
 - **Verified Completion Evidence:**
-  - `ruff check .` — passed
-  - `ruff format . --check` — passed
-  - `pytest -q` — 21 passed
-  - Processing-layer duplicate detection implementation — approved and frozen
-  - Known-duplicate verification — duplicates filtered and first-seen ordering preserved
-  - Temporary duplicate-detection evidence package — approved for freeze
+  - `ruff check app/services/intelligence/ tests/test_career_filtering.py` — passed
+  - `ruff format app/services/intelligence/ tests/test_career_filtering.py --check` — passed
+  - `pytest tests/test_career_filtering.py -v -x` — 5 passed
+  - Career profile filtering implementation — approved and frozen
+  - Four-profile keyword matching — verified
+  - Deterministic career classification tests — passed
   - Human approval — APPROVED FOR FREEZE
 
 ### 3. Active Implementation Package
 
-- **Objective:** Duplicate detection implementation completed and frozen under the approved processing-layer boundary.
+- **Objective:** Continue Phase 3 Job Intelligence implementation following the frozen AI abstraction, provider integration, and career profile filtering boundaries.
 - **Governing Plan:** `ROADMAP.md`
-- **Active Files:** Duplicate detection implementation package frozen; no further source/test changes required for this milestone.
+- **Active Files:** Recommendation engine implementation package is the next authorized milestone.
 
 ### 4. Immediate Next Step
 
-- **Task:** Preserve the completed Duplicate detection Freeze state in repository status and workflow documentation according to the canonical lifecycle rules.
+- **Task:** Begin the Recommendation engine milestone under the canonical implementation workflow.
 
 ### 5. Blockers & Research Gaps
 
@@ -41,15 +41,15 @@
 
 ### 6. Artifact Readiness Summary
 
-| Repository Layer | Readiness State                                                                                                           | Governing Standard                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Governance       | Frozen                                                                                                                    | `REPOSITORY_STANDARD.md`                       |
-| Workflow         | Frozen                                                                                                                    | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
-| Tooling          | Validated                                                                                                                 | `COPILOT_CONFIGURATION.md`                     |
-| Implementation   | Public API integration Frozen; Company career page collection Frozen; Duplicate detection Frozen; Data Persistence Frozen | GitHub Copilot Prompt Library                  |
+| Repository Layer | Readiness State | Governing Standard |
+| ---------------- | --------------- | ------------------ |
+| Governance       | Frozen          | `REPOSITORY_STANDARD.md` |
+| Workflow         | Frozen          | `CANONICAL_REPOSITORY_ENGINEERING_WORKFLOW.md` |
+| Tooling          | Validated       | `COPILOT_CONFIGURATION.md` |
+| Implementation   | Public API integration Frozen; Company career page collection Frozen; Duplicate detection Frozen; Data Persistence Frozen; AI Service Abstraction Frozen; AI Provider Integration Frozen; Career Profile Filtering Frozen | GitHub Copilot Prompt Library |
 
 ---
 
-**Last Updated:** 2026-08-10
+**Last Updated:** 2026-08-12
 
 **Traceability:** `ROADMAP.md`
