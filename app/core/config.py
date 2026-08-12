@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     project_name: str = "AI Career Agent"
     environment: str = "development"
+    database_url: str
 
     jooble_api_key: SecretStr | None = None
     jooble_api_url: str = "https://jooble.org/api/"
