@@ -6,35 +6,37 @@
 
 ### 1. Current Repository State
 
-- **Active Phase:** Phase 3 – Job Intelligence
-- **Active Milestone:** Relevance scoring
-- **Workflow Position:** Phase 3 Implementation – Daily recommendation generation Frozen
+- **Active Phase:** Phase 5 – User Experience
+- **Active Milestone:** Dashboard
+- **Workflow Position:** Phase 5 Implementation – Dashboard
 
 ### 2. Last Completed Implementation
 
-- **Last Completed Deliverable:** Daily recommendation generation (Frozen)
-- **Last Commit:** `docs: freeze AI development playbook`
+- **Last Completed Deliverable:** Application Recommendations (Frozen)
+- **Last Commit:** `feat: complete application recommendations`
 - **Status:** Frozen
 - **Verified Completion Evidence:**
-  - `ruff check app/services/intelligence/ tests/test_daily_generation.py` — passed
-  - `ruff format app/services/intelligence/ tests/test_daily_generation.py --check` — passed
-  - `pytest tests/test_daily_generation.py -v -x` — 3 passed
-  - Daily recommendation generation implementation — approved and frozen
-  - Discovered-job filtering and zero-profile skip — verified
-  - Recommendation persistence with UTC timestamps — verified
-  - Same-day recommendation idempotency — verified
-  - Per-job validation and inference failure resilience — verified
+  - `ruff check app/services/assistance/ tests/test_application_advice.py` — passed
+  - `ruff format app/services/assistance/ tests/test_application_advice.py --check` — passed
+  - `pytest tests/test_application_advice.py -v -x` — 9 passed
+  - Application Recommendations implementation — independently audited and approved
+  - Provider-agnostic structured generation — verified
+  - Private reasoning separation and discard — verified
+  - Original Text Lock grounding protection — verified
+  - XML prompt grounding and input separation — verified
+  - Rate-limit fallback behavior — verified
+  - Database-free suggestions-only architecture — verified
   - Human approval — APPROVED FOR FREEZE
 
 ### 3. Active Implementation Package
 
-- **Objective:** Continue Phase 3 Job Intelligence implementation following the frozen AI abstraction, provider integration, career profile filtering, recommendation engine, relevance scoring, explainable recommendations, and daily recommendation generation boundaries.
+- **Objective:** Begin Phase 5 User Experience implementation following the frozen AI abstraction, provider integration, Job Intelligence, and Application Assistance boundaries.
 - **Governing Plan:** `ROADMAP.md`
-- **Active Files:** Relevance scoring implementation package is the next authorized milestone.
+- **Active Files:** Dashboard implementation package is the current authorized milestone.
 
 ### 4. Immediate Next Step
 
-- **Task:** Continue the Relevance scoring milestone under the canonical implementation workflow.
+- **Task:** Begin the Dashboard milestone under the canonical implementation workflow.
 
 ### 5. Blockers & Research Gaps
 
@@ -56,6 +58,16 @@
 - Relevance Scoring — Frozen
 - Explainable Recommendations — Frozen
 - Daily Recommendation Generation — Frozen
+
+**Phase 4 – Application Assistance**
+
+- CV Tailoring — Frozen
+- Cover Letter Generation — Frozen
+- Application Recommendations — Frozen
+
+**Phase 5 – User Experience**
+
+- Dashboard — Active
 
 ---
 
