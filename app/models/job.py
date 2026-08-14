@@ -64,6 +64,8 @@ class Job(IDMixin, TimestampMixin, table=True):
     deadline: datetime | None = Field(default=None, nullable=True)
     job_url: str = Field(nullable=False, sa_type=Text)
     status: JobStatus = Field(default=JobStatus.discovered, nullable=False)
+    employment_type: EmploymentType | None = Field(default=None, nullable=True)
+    experience_level: ExperienceLevel | None = Field(default=None, nullable=True)
     company_id: UUID | None = Field(
         default=None,
         nullable=True,

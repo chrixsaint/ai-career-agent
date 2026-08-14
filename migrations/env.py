@@ -20,6 +20,19 @@ if config is not None:
 target_metadata = SQLModel.metadata
 
 
+def include_object(
+    object: object,
+    name: str,
+    type_: str,
+    reflected: bool,
+    compare_to: object | None,
+) -> bool:
+    """Filter intentionally unmapped migration-only indexes."""
+    if type_ == "index" and name == "ix_job_description_fts":
+        return False
+    return True
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
     url = config.get_main_option("sqlalchemy.url")
