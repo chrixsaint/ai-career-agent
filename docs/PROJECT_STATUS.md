@@ -12,31 +12,34 @@
 
 ### 2. Last Completed Implementation
 
-- **Last Completed Deliverable:** Application Recommendations (Frozen)
-- **Last Commit:** `feat: complete application recommendations`
+- **Last Completed Deliverable:** Search and Filtering (Frozen)
+- **Last Commit:** `b0bb8ca` — `feat: add job search and filtering`
 - **Status:** Frozen
 - **Verified Completion Evidence:**
-  - `ruff check app/services/assistance/ tests/test_application_advice.py` — passed
-  - `ruff format app/services/assistance/ tests/test_application_advice.py --check` — passed
-  - `pytest tests/test_application_advice.py -v -x` — 9 passed
-  - Application Recommendations implementation — independently audited and approved
-  - Provider-agnostic structured generation — verified
-  - Private reasoning separation and discard — verified
-  - Original Text Lock grounding protection — verified
-  - XML prompt grounding and input separation — verified
-  - Rate-limit fallback behavior — verified
-  - Database-free suggestions-only architecture — verified
-  - Human approval — APPROVED FOR FREEZE
+  - Job browsing endpoint with pagination — implemented
+  - Location filtering — implemented
+  - Employment type filtering — implemented
+  - Career profile filtering — implemented
+  - Full-text search over job descriptions — implemented
+  - PostgreSQL GIN full-text search index — implemented
+  - `ruff check` — passed
+  - `ruff format --check` — passed
+  - `pytest tests/test_job_browsing.py tests/test_persistence.py -q` — 15 passed
+  - `alembic check` against `ai_career_agent_test` — no new upgrade operations detected
+  - Migration drift situation — resolved
+  - Commit — pushed to `origin/main`
+  - Search and Filtering implementation — Frozen
 
 ### 3. Active Implementation Package
 
-- **Objective:** Begin Phase 5 User Experience implementation following the frozen AI abstraction, provider integration, Job Intelligence, and Application Assistance boundaries.
+- **Objective:** Continue Phase 5 User Experience implementation following the frozen AI abstraction, provider integration, Job Intelligence, Application Assistance, and Search and Filtering boundaries.
 - **Governing Plan:** `ROADMAP.md`
 - **Active Files:** Dashboard implementation package is the current authorized milestone.
+- **Current Supporting Work:** Career profile persistence, job recommendation persistence, dashboard aggregation, and ingestion orchestration are implemented in the working tree and are being prepared for commit.
 
 ### 4. Immediate Next Step
 
-- **Task:** Begin the Dashboard milestone under the canonical implementation workflow.
+- **Task:** Commit and push the Dashboard implementation package and its supporting persistence and ingestion infrastructure under the canonical implementation workflow.
 
 ### 5. Blockers & Research Gaps
 
@@ -67,10 +70,11 @@
 
 **Phase 5 – User Experience**
 
+- Search and Filtering — Frozen
 - Dashboard — Active
 
 ---
 
-**Last Updated:** 2026-08-12
+**Last Updated:** 2026-08-14
 
 **Traceability:** `ROADMAP.md`

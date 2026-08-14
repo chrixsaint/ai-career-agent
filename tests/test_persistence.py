@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import AsyncGenerator
-
 import pytest
 import sqlalchemy as sa
-from sqlalchemy.exc import IntegrityError, ResourceClosedError
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
-from sqlmodel import SQLModel
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.engine import get_engine
 from app.models import (
     Company,
     EmploymentType,
@@ -23,57 +18,6 @@ from app.models import (
 from app.models.job_source import SourceType
 
 pytestmark = pytest.mark.anyio
-
-
-def _configure_test_database_url() -> None:
-    """Ensure the async engine uses an asyncpg-compatible database URL."""
-    database_url = os.getenv("DATABASE_URL", "")
-    if database_url.startswith("postgresql://"):
-        os.environ["DATABASE_URL"] = database_url.replace(
-            "postgresql://", "postgresql+asyncpg://", 1
-        )
-    elif not database_url.startswith("postgresql+asyncpg://"):
-        os.environ["DATABASE_URL"] = (
-            "postgresql+asyncpg://chrixsaint:chrixsaint@localhost:5432/postgres"
-        )
-
-
-_configure_test_database_url()
-
-
-@pytest.fixture(scope="module")
-async def engine() -> AsyncGenerator[AsyncEngine, None]:
-    """Create the test schema once and dispose the engine after the module."""
-    get_engine.cache_clear()
-    engine_instance = get_engine()
-    async with engine_instance.begin() as connection:
-        await connection.run_sync(SQLModel.metadata.drop_all)
-        await connection.run_sync(SQLModel.metadata.create_all)
-    try:
-        yield engine_instance
-    finally:
-        await engine_instance.dispose()
-
-
-@pytest.fixture
-async def session(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
-    """Provide a transaction-scoped session that rolls back after each test."""
-    session_factory = async_sessionmaker(
-        bind=engine,
-        expire_on_commit=False,
-        autoflush=False,
-    )
-    async with session_factory() as async_session:
-        transaction = await async_session.begin()
-        try:
-            yield async_session
-        finally:
-            try:
-                if transaction.is_active:
-                    await transaction.rollback()
-            except (ResourceClosedError, RuntimeError, AttributeError):
-                pass
-            await async_session.close()
 
 
 @pytest.mark.anyio
