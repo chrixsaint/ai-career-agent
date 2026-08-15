@@ -7,7 +7,9 @@ from enum import Enum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+import sqlalchemy as sa
 from sqlalchemy import ForeignKey, Index, Text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import relationship
 from sqlmodel import Field, Relationship
 
@@ -56,6 +58,7 @@ class Job(IDMixin, TimestampMixin, table=True):
 
     fingerprint: str = Field(nullable=False, sa_type=Text)
     title: str | None = Field(default=None, nullable=True, sa_type=Text)
+    title_translated: str | None = Field(default=None, nullable=True, sa_type=Text)
     description: str | None = Field(default=None, nullable=True, sa_type=Text)
     location: str | None = Field(default=None, nullable=True, sa_type=Text)
     remote_status: bool | None = Field(default=None, nullable=True)
@@ -63,9 +66,36 @@ class Job(IDMixin, TimestampMixin, table=True):
     date_posted: datetime | None = Field(default=None, nullable=True)
     deadline: datetime | None = Field(default=None, nullable=True)
     job_url: str = Field(nullable=False, sa_type=Text)
-    status: JobStatus = Field(default=JobStatus.discovered, nullable=False)
-    employment_type: EmploymentType | None = Field(default=None, nullable=True)
-    experience_level: ExperienceLevel | None = Field(default=None, nullable=True)
+    status: JobStatus = Field(
+        default=JobStatus.discovered,
+        sa_column=sa.Column(
+            postgresql.ENUM(JobStatus, name="job_status", create_type=False),
+            nullable=False,
+            default=JobStatus.discovered,
+        ),
+    )
+    employment_type: EmploymentType | None = Field(
+        default=None,
+        sa_column=sa.Column(
+            postgresql.ENUM(
+                EmploymentType,
+                name="employment_type",
+                create_type=False,
+            ),
+            nullable=True,
+        ),
+    )
+    experience_level: ExperienceLevel | None = Field(
+        default=None,
+        sa_column=sa.Column(
+            postgresql.ENUM(
+                ExperienceLevel,
+                name="experience_level",
+                create_type=False,
+            ),
+            nullable=True,
+        ),
+    )
     company_id: UUID | None = Field(
         default=None,
         nullable=True,

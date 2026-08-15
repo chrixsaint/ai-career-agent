@@ -121,6 +121,7 @@ class JoobleCollector(APICollector[list[RawRecord]]):
                         location=item.get("location"),
                         description=item.get("snippet"),
                         salary_text=item.get("salary"),
+                        date_posted=self._parse_updated_at(item.get("updated")),
                         raw_payload=item,
                     )
                 )
@@ -139,3 +140,18 @@ class JoobleCollector(APICollector[list[RawRecord]]):
         if not base.endswith("/"):
             base = f"{base}/"
         return f"{base}{api_key}"
+
+    @staticmethod
+    def _parse_updated_at(value: object) -> datetime | None:
+        if not isinstance(value, str) or not value.strip():
+            return None
+
+        cleaned = value.strip().replace("Z", "+00:00")
+        try:
+            parsed = datetime.fromisoformat(cleaned)
+        except ValueError:
+            return None
+
+        if parsed.tzinfo is None:
+            return None
+        return parsed.astimezone(timezone.utc)

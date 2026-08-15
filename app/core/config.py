@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     jooble_api_key: SecretStr | None = None
     gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
+    title_translation_backend: str = Field(
+        default="none",
+        alias="TITLE_TRANSLATION_BACKEND",
+    )
     jooble_api_url: str = "https://jooble.org/api/"
     collection_http_timeout_seconds: float = 20.0
 

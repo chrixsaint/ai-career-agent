@@ -110,8 +110,61 @@ class CareerProfileFilteringEngine:
 
 
 def _contains_keyword(haystack: str, keyword: str) -> bool:
-    pattern = re.compile(rf"\b{re.escape(keyword)}\b", flags=re.IGNORECASE)
-    return bool(pattern.search(haystack))
+    """Match keywords flexibly so profile interest signals remain discovery-oriented.
+
+    The goal is to support related roles like "Medical Engineer" when a user is
+    exploring an "engineering" profile, without treating the profile keywords as a
+    closed whitelist of only exact titles. The matcher therefore tolerates broad
+    token overlap, root-form equivalence, and common suffix variants.
+    """
+    normalized_haystack = _normalize_text(haystack)
+    normalized_keyword = _normalize_text(keyword)
+    if not normalized_keyword:
+        return False
+
+    haystack_tokens = _tokenize(normalized_haystack)
+    keyword_tokens = _tokenize(normalized_keyword)
+
+    if not haystack_tokens or not keyword_tokens:
+        return False
+
+    if normalized_keyword in normalized_haystack:
+        return True
+
+    for keyword_token in keyword_tokens:
+        for haystack_token in haystack_tokens:
+            if _token_equivalent(haystack_token, keyword_token):
+                return True
+
+    return False
+
+
+def _normalize_text(value: str) -> str:
+    lowered = value.lower().strip()
+    return re.sub(r"[^a-z0-9]+", " ", lowered)
+
+
+def _tokenize(value: str) -> tuple[str, ...]:
+    return tuple(token for token in _normalize_text(value).split() if token)
+
+
+def _token_equivalent(left: str, right: str) -> bool:
+    if left == right:
+        return True
+    if left in right or right in left:
+        return True
+
+    for candidate in (left, right):
+        if candidate.endswith("ing") and len(candidate) > 5:
+            stem = candidate[:-3]
+            if stem == left or stem == right:
+                return True
+        if candidate.endswith("s") and len(candidate) > 3:
+            stem = candidate[:-1]
+            if stem == left or stem == right:
+                return True
+
+    return False
 
 
 def _build_haystack(job: RawJobCapture | Job) -> str:

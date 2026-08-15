@@ -88,7 +88,11 @@ class DashboardService:
 
         return [
             RecommendationStatusSummary(
-                status=str(row["status"]),
+                status=(
+                    row["status"].value
+                    if isinstance(row["status"], JobStatus)
+                    else str(row["status"])
+                ),
                 count=int(row["count"]),
             )
             for row in rows

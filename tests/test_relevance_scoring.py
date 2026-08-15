@@ -20,7 +20,11 @@ from app.services.intelligence import (
 class CapturingProvider(AIProvider):
     def __init__(self) -> None:
         self._generate_structured_output_mock = AsyncMock(
-            return_value=JobRelevanceScore(score=0.7, reasoning="Good fit"),
+            return_value=JobRelevanceScore(
+                thinking="<thinking>Captured scoring trace</thinking>",
+                score=0.7,
+                reasoning="Good fit",
+            ),
         )
 
     def is_configured(self) -> bool:
@@ -125,10 +129,18 @@ async def test_prompt_construction_boundaries() -> None:
 
 def test_score_boundary_validation_fails() -> None:
     with pytest.raises(ValidationError):
-        JobRelevanceScore(score=1.5, reasoning="Invalid high score")
+        JobRelevanceScore(
+            thinking="<thinking>Boundary test high</thinking>",
+            score=1.5,
+            reasoning="Invalid high score",
+        )
 
     with pytest.raises(ValidationError):
-        JobRelevanceScore(score=-0.1, reasoning="Invalid low score")
+        JobRelevanceScore(
+            thinking="<thinking>Boundary test low</thinking>",
+            score=-0.1,
+            reasoning="Invalid low score",
+        )
 
 
 @pytest.mark.anyio

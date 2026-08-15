@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from datetime import datetime, timezone
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
@@ -12,9 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func
 
 from app.models import Company, Job, JobSource, JobStatus
-from app.models.job_source import SourceType
+from app.services.collection.exceptions import CollectionError
+from app.services.collection.factory import CollectorFactory
+from app.services.collection.job_retention import (
+    delete_jobs_older_than_retention_window,
+)
 from app.services.collection.models import RawJobCapture
-from app.services.collection.providers.greenhouse import GreenhouseCollector
 from app.services.processing.duplicate_detection import DuplicateDetectionService
 
 logger = logging.getLogger(__name__)
@@ -58,20 +62,6 @@ async def _resolve_company(session: AsyncSession, company_name: str) -> Company:
     return company
 
 
-async def _resolve_source(session: AsyncSession, *, source_name: str) -> JobSource:
-    """Resolve or create a source row by canonical name/type."""
-    stmt = sa.select(JobSource).where(JobSource.name == source_name)
-    result = await session.execute(stmt)
-    source = result.scalar_one_or_none()
-    if source is not None:
-        return source
-
-    source = JobSource(name=source_name, type=SourceType.career_page)
-    session.add(source)
-    await session.flush()
-    return source
-
-
 async def _persist_job(
     *,
     job: RawJobCapture,
@@ -91,6 +81,7 @@ async def _persist_job(
     record = Job(
         fingerprint=fingerprint,
         title=job.title,
+        title_translated=None,
         description=job.description,
         location=job.location,
         remote_status=job.remote_status,
@@ -119,40 +110,95 @@ async def _persist_job(
 
 
 async def run_ingestion_pipeline(
-    subdomain: str,
     session: AsyncSession,
+    source_ids: list[UUID] | None = None,
 ) -> dict[str, int]:
-    """Fetch normalized Greenhouse jobs and persist them to the SQLModel schema."""
-    collector = GreenhouseCollector(board_token=subdomain)
-    fetched_jobs = await collector.fetch()
-    deduped_jobs = DuplicateDetectionService().filter_duplicates(fetched_jobs)
+    """Fetch normalized jobs from configured sources and persist them."""
+    factory = CollectorFactory()
+    duplicate_detector = DuplicateDetectionService()
+    manage_transaction = not session.in_transaction()
 
+    fetched = 0
     inserted = 0
+    source_failures = 0
+    expired_deleted = 0
 
-    async with session.begin():
-        for raw_job in deduped_jobs:
+    async def _process_sources() -> None:
+        nonlocal fetched
+        nonlocal inserted
+        nonlocal source_failures
+        nonlocal expired_deleted
+
+        source_stmt = sa.select(JobSource)
+        if source_ids:
+            source_stmt = source_stmt.where(JobSource.id.in_(source_ids))
+        source_stmt = source_stmt.order_by(JobSource.created_at.asc())
+
+        configured_sources = list((await session.execute(source_stmt)).scalars().all())
+
+        for source in configured_sources:
             try:
-                company = await _resolve_company(session, raw_job.company_name)
-                source = await _resolve_source(
-                    session,
-                    source_name=collector.source_name,
-                )
-                persisted = await _persist_job(
-                    job=raw_job,
-                    session=session,
-                    company=company,
-                    source=source,
-                )
-                if persisted:
-                    inserted += 1
-            except (IntegrityError, ValueError, TypeError) as exc:
+                collectors = factory.build_collectors(source)
+            except CollectionError as exc:
+                source_failures += 1
                 logger.warning(
-                    "Skipping invalid or duplicate job capture: %s @ %s (%s)",
-                    raw_job.title,
-                    raw_job.company_name,
+                    "Skipping source configuration name=%s id=%s (%s)",
+                    source.name,
+                    source.id,
                     exc,
                 )
                 continue
 
-    skipped = len(fetched_jobs) - inserted
-    return {"fetched": len(fetched_jobs), "inserted": inserted, "skipped": skipped}
+            for collector in collectors:
+                try:
+                    fetched_jobs = await collector.fetch()
+                except CollectionError as exc:
+                    source_failures += 1
+                    logger.warning(
+                        "Collector fetch failed for source name=%s id=%s (%s)",
+                        source.name,
+                        source.id,
+                        exc,
+                    )
+                    continue
+
+                fetched += len(fetched_jobs)
+                deduped_jobs = duplicate_detector.filter_duplicates(fetched_jobs)
+
+                for raw_job in deduped_jobs:
+                    try:
+                        company = await _resolve_company(session, raw_job.company_name)
+                        persisted = await _persist_job(
+                            job=raw_job,
+                            session=session,
+                            company=company,
+                            source=source,
+                        )
+                        if persisted:
+                            inserted += 1
+                    except (IntegrityError, ValueError, TypeError) as exc:
+                        logger.warning(
+                            "Skipping invalid or duplicate job capture: %s @ %s (%s)",
+                            raw_job.title,
+                            raw_job.company_name,
+                            exc,
+                        )
+                        continue
+
+        retention_report = await delete_jobs_older_than_retention_window(session)
+        expired_deleted = retention_report.deleted
+
+    if manage_transaction:
+        async with session.begin():
+            await _process_sources()
+    else:
+        await _process_sources()
+
+    skipped = fetched - inserted
+    return {
+        "fetched": fetched,
+        "inserted": inserted,
+        "skipped": skipped,
+        "source_failures": source_failures,
+        "expired_deleted": expired_deleted,
+    }

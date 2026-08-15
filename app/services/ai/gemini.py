@@ -19,7 +19,7 @@ from app.services.ai.exceptions import (
 class GeminiProvider(AIProvider):
     """Google Gemini adapter for provider-independent text generation."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite") -> None:
         self.api_key = api_key
         self.model = model
 
@@ -105,4 +105,6 @@ class GeminiProvider(AIProvider):
         status = getattr(error, "status_code", None) or getattr(error, "code", None)
         if status == 429:
             return AIRateLimitError("Gemini API rate limit exceeded")
-        return AIInferenceError("Gemini API request failed")
+        return AIInferenceError(
+            f"Gemini API request failed: status={status}, message={error}"
+        )

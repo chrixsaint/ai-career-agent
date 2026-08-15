@@ -1,19 +1,15 @@
 """Job source persistence model."""
 
-from __future__ import annotations
-
 from enum import Enum
-from typing import TYPE_CHECKING
 
+import sqlalchemy as sa
 from sqlalchemy import Text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import relationship
 from sqlmodel import Field, Relationship
 
 from .base import IDMixin, TimestampMixin
-
-if TYPE_CHECKING:
-    from .job import Job
+from .job import Job
 
 
 class SourceType(str, Enum):
@@ -30,7 +26,12 @@ class JobSource(IDMixin, TimestampMixin, table=True):
     __tablename__ = "job_source"
 
     name: str = Field(sa_column_kwargs={"unique": True}, nullable=False, sa_type=Text)
-    type: SourceType = Field(nullable=False)
+    type: SourceType = Field(
+        sa_column=sa.Column(
+            postgresql.ENUM(SourceType, name="source_type", create_type=False),
+            nullable=False,
+        )
+    )
     base_url: str | None = Field(default=None, nullable=True, sa_type=Text)
     collection_config: dict | None = Field(
         default=None,
@@ -39,9 +40,9 @@ class JobSource(IDMixin, TimestampMixin, table=True):
     )
 
     jobs: list[Job] = Relationship(
-        sa_relationship=relationship(
-            "Job",
-            back_populates="source",
-            lazy="selectin",
-        )
+        back_populates="source",
+        sa_relationship_kwargs={
+            "lazy": "selectin",
+            "uselist": True,
+        },
     )

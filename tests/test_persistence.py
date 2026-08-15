@@ -200,3 +200,49 @@ async def test_job_source_deletion_with_attached_job_raises_restrict_error(
         "foreign key" in str(exc_info.value).lower()
         or "violate" in str(exc_info.value).lower()
     )
+
+
+@pytest.mark.anyio
+async def test_job_title_translation_field_is_nullable_and_preserves_title(
+    session: AsyncSession,
+) -> None:
+    company = Company(name="Translation Company")
+    source = JobSource(name="Translation Source", type=SourceType.public_api)
+    session.add(company)
+    session.add(source)
+    await session.flush()
+
+    original_title = "Senior Backend Engineer"
+    translated_title = "Inginer Backend Senior"
+
+    job = Job(
+        fingerprint="translation-field-fingerprint",
+        title=original_title,
+        title_translated=translated_title,
+        description="Desc",
+        location="Remote",
+        remote_status=True,
+        salary="N/A",
+        date_posted=sa.func.now(),
+        job_url="https://example.com/translation",
+        status=JobStatus.discovered,
+        company_id=company.id,
+        source_id=source.id,
+    )
+    session.add(job)
+    await session.flush()
+
+    stored = await session.scalar(
+        sa.select(Job).where(Job.fingerprint == "translation-field-fingerprint")
+    )
+    assert stored is not None
+    assert stored.title == original_title
+    assert stored.title_translated == translated_title
+
+    stored.title_translated = None
+    await session.flush()
+    refreshed = await session.get(Job, stored.id)
+
+    assert refreshed is not None
+    assert refreshed.title == original_title
+    assert refreshed.title_translated is None

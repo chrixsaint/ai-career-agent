@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
 import httpx
 import pytest
@@ -35,6 +36,7 @@ async def test_jooble_collector_fetch_returns_standardized_raw_job_capture(
                         "link": "https://jobs.example.com/backend-engineer",
                         "location": "Bucharest, Romania",
                         "snippet": "Build backend services.",
+                        "updated": "2026-08-15T09:30:00+03:00",
                     }
                 ]
             },
@@ -50,6 +52,78 @@ async def test_jooble_collector_fetch_returns_standardized_raw_job_capture(
     assert isinstance(result[0], RawJobCapture)
     assert result[0].title == "Backend Engineer"
     assert result[0].company_name == "Example Labs"
+    assert result[0].date_posted == datetime(2026, 8, 15, 6, 30, tzinfo=timezone.utc)
+    assert result[0].date_posted is not None
+    assert result[0].date_posted.tzinfo is not None
+
+    await client.aclose()
+
+
+@pytest.mark.anyio
+async def test_jooble_collector_sets_date_posted_none_when_updated_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JOOBLE_API_KEY", "super-secret-api-key")
+    monkeypatch.setenv("JOOBLE_API_URL", "https://jooble.test/api/")
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code=200,
+            json={
+                "jobs": [
+                    {
+                        "title": "Backend Engineer",
+                        "company": "Example Labs",
+                        "link": "https://jobs.example.com/backend-engineer",
+                        "location": "Bucharest, Romania",
+                        "snippet": "Build backend services.",
+                    }
+                ]
+            },
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    collector = JoobleCollector(settings=Settings(), client=client, keywords="python")
+
+    result = await collector.fetch()
+
+    assert len(result) == 1
+    assert result[0].date_posted is None
+
+    await client.aclose()
+
+
+@pytest.mark.anyio
+async def test_jooble_collector_sets_date_posted_none_when_updated_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JOOBLE_API_KEY", "super-secret-api-key")
+    monkeypatch.setenv("JOOBLE_API_URL", "https://jooble.test/api/")
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code=200,
+            json={
+                "jobs": [
+                    {
+                        "title": "Backend Engineer",
+                        "company": "Example Labs",
+                        "link": "https://jobs.example.com/backend-engineer",
+                        "location": "Bucharest, Romania",
+                        "snippet": "Build backend services.",
+                        "updated": "not-a-date",
+                    }
+                ]
+            },
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    collector = JoobleCollector(settings=Settings(), client=client, keywords="python")
+
+    result = await collector.fetch()
+
+    assert len(result) == 1
+    assert result[0].date_posted is None
 
     await client.aclose()
 

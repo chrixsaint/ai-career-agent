@@ -102,8 +102,16 @@ def _filtering_engine() -> CareerProfileFilteringEngine:
 async def test_successful_orchestration_skips_out_of_scope_and_ranks_results() -> None:
     primary = SequencedProvider(
         outcomes=[
-            JobRelevanceScore(score=0.95, reasoning="Strong software fit"),
-            JobRelevanceScore(score=0.55, reasoning="Moderate chemistry fit"),
+            JobRelevanceScore(
+                thinking="<thinking>Primary profile alignment trace</thinking>",
+                score=0.95,
+                reasoning="Strong software fit",
+            ),
+            JobRelevanceScore(
+                thinking="<thinking>Secondary profile alignment trace</thinking>",
+                score=0.55,
+                reasoning="Moderate chemistry fit",
+            ),
         ]
     )
     fallback = SequencedProvider(outcomes=[])
@@ -149,8 +157,16 @@ async def test_rate_limit_failover_uses_fallback_for_remainder_of_batch() -> Non
     )
     fallback = SequencedProvider(
         outcomes=[
-            JobRelevanceScore(score=0.90, reasoning="Recovered via fallback"),
-            JobRelevanceScore(score=0.70, reasoning="Fallback continued"),
+            JobRelevanceScore(
+                thinking="<thinking>Fallback first scoring trace</thinking>",
+                score=0.90,
+                reasoning="Recovered via fallback",
+            ),
+            JobRelevanceScore(
+                thinking="<thinking>Fallback second scoring trace</thinking>",
+                score=0.70,
+                reasoning="Fallback continued",
+            ),
         ]
     )
     engine = RecommendationEngine(
@@ -220,11 +236,21 @@ async def test_new_run_starts_with_primary_again_after_previous_failover() -> No
     primary = SequencedProvider(
         outcomes=[
             AIRateLimitError("rate limited"),
-            JobRelevanceScore(score=0.99, reasoning="Primary restored"),
+            JobRelevanceScore(
+                thinking="<thinking>Primary restored scoring trace</thinking>",
+                score=0.99,
+                reasoning="Primary restored",
+            ),
         ]
     )
     fallback = SequencedProvider(
-        outcomes=[JobRelevanceScore(score=0.80, reasoning="Fallback score")],
+        outcomes=[
+            JobRelevanceScore(
+                thinking="<thinking>Fallback backup scoring trace</thinking>",
+                score=0.80,
+                reasoning="Fallback score",
+            )
+        ],
     )
     engine = RecommendationEngine(
         filtering_engine=_filtering_engine(),

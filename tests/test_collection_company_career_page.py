@@ -72,6 +72,8 @@ async def test_greenhouse_collector_fetch_returns_raw_job_capture() -> None:
     assert str(result[0].job_url) == "https://stripe.com/jobs/search?gh_jid=1"
     assert result[0].location == "London"
     assert result[0].description == "<p>Build systems</p>"
+    assert result[0].date_posted is not None
+    assert result[0].date_posted.isoformat() == "2026-07-30T06:59:38-04:00"
     assert result[0].tags == ["Engineering", "United Kingdom Locations"]
 
     await client.aclose()

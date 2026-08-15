@@ -64,7 +64,7 @@ async def test_gemini_generate_text_returns_standardized_response(
     mock_client_cls.assert_called_once_with(api_key="gemini-key")
 
     kwargs = generate_content.await_args.kwargs
-    assert kwargs["model"] == "gemini-2.5-flash"
+    assert kwargs["model"] == "gemini-3.5-flash-lite"
     assert kwargs["contents"] == request.prompt
     assert kwargs["config"].system_instruction == request.system_instruction
     assert kwargs["config"].temperature == request.temperature

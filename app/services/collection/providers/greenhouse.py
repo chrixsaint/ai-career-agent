@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TypeAlias
 
 import httpx
@@ -73,6 +74,7 @@ class GreenhouseCollector(ATSCollector):
             location = self._location_name(item)
             description = self._description(item)
             tags = self._derive_tags(item)
+            date_posted = self._parse_datetime(item.get("first_published"))
 
             if not title or not company_name or not job_url:
                 self.logger.warning(
@@ -91,6 +93,7 @@ class GreenhouseCollector(ATSCollector):
                         location=location,
                         description=description,
                         tags=tags,
+                        date_posted=date_posted,
                         raw_payload=item,
                     )
                 )
@@ -123,6 +126,18 @@ class GreenhouseCollector(ATSCollector):
             return None
         text = value.strip()
         return text or None
+
+    @staticmethod
+    def _parse_datetime(value: object) -> datetime | None:
+        if not isinstance(value, str) or not value.strip():
+            return None
+
+        try:
+            parsed = datetime.fromisoformat(value.strip())
+        except ValueError:
+            return None
+
+        return parsed if parsed.tzinfo is not None else None
 
     @staticmethod
     def _derive_tags(item: RawRecord) -> list[str]:

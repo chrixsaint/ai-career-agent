@@ -82,7 +82,7 @@ def test_software_engineer_case_matches_only_software_engineering() -> None:
     assert [match.profile_name for match in matches] == ["Software Engineering"]
 
 
-def test_biomedical_case_matches_only_biomedical_engineering() -> None:
+def test_biomedical_discoverability() -> None:
     engine = _engine()
     job = RawJobCapture(
         source=_source(),
@@ -94,7 +94,10 @@ def test_biomedical_case_matches_only_biomedical_engineering() -> None:
 
     matches = engine.match(job)
 
-    assert [match.profile_name for match in matches] == ["Biomedical Engineering"]
+    assert {match.profile_name for match in matches} == {
+        "Software Engineering",
+        "Biomedical Engineering",
+    }
 
 
 def test_biochemistry_case_matches_only_biochemistry() -> None:
@@ -112,7 +115,7 @@ def test_biochemistry_case_matches_only_biochemistry() -> None:
     assert [match.profile_name for match in matches] == ["Biochemistry"]
 
 
-def test_hybrid_case_matches_software_and_biochemistry() -> None:
+def test_hybrid_case_stays_discovery_oriented_across_relevant_profiles() -> None:
     engine = _engine()
     job = RawJobCapture(
         source=_source(),
@@ -126,8 +129,26 @@ def test_hybrid_case_matches_software_and_biochemistry() -> None:
 
     assert {match.profile_name for match in matches} == {
         "Software Engineering",
+        "Biomedical Engineering",
         "Biochemistry",
     }
+
+
+def test_engineering_profile_remains_discovery_oriented_for_related_roles() -> None:
+    engine = _engine()
+    job = RawJobCapture(
+        source=_source(),
+        title="Medical Engineer",
+        company_name="MedTech Systems",
+        job_url="https://jobs.example.com/6",
+        description="Design and validate medical device systems for clinical use.",
+    )
+
+    matches = engine.match(job)
+
+    profile_names = {match.profile_name for match in matches}
+    assert "Biomedical Engineering" in profile_names
+    assert "Software Engineering" in profile_names
 
 
 def test_out_of_scope_case_matches_zero_profiles() -> None:
