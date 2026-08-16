@@ -25,6 +25,11 @@ from app.services.collection.providers.lever import (
     LEVER_POSTINGS_API_BASE,
     LeverCollector,
 )
+from app.services.collection.providers.recruitee import RecruiteeCollector
+from app.services.collection.providers.sap_successfactors import (
+    SAPSuccessFactorsCollector,
+)
+from app.services.collection.providers.workday import WorkdayCollector
 
 
 class CollectorFactory:
@@ -57,6 +62,18 @@ class CollectorFactory:
 
         if source_name == "ashby" and source.type == SourceType.public_api:
             return self._build_ashby_collectors(source.collection_config)
+
+        if source_name == "recruitee" and source.type == SourceType.career_page:
+            return self._build_recruitee_collectors(source.collection_config)
+
+        if (
+            source_name == "sap_successfactors"
+            and source.type == SourceType.career_page
+        ):
+            return self._build_sap_successfactors_collectors(source.collection_config)
+
+        if source_name == "workday" and source.type == SourceType.career_page:
+            return self._build_workday_collectors(source.collection_config)
 
         raise CollectionConfigurationError(
             "Unsupported source configuration: "
@@ -239,6 +256,193 @@ class CollectorFactory:
             )
             for board_name in cleaned_board_names
         ]
+
+    def _build_workday_collectors(self, config: dict[str, Any] | None) -> list[object]:
+        payload = self._as_dict(config)
+        companies = payload.get("companies")
+
+        if not isinstance(companies, list) or not companies:
+            raise CollectionConfigurationError(
+                "Workday collection_config.companies must be a non-empty list"
+            )
+
+        collectors: list[object] = []
+        for entry in companies:
+            if not isinstance(entry, dict):
+                raise CollectionConfigurationError(
+                    "Workday collection_config.companies entries must be objects"
+                )
+
+            company_name = entry.get("company")
+            tenant = entry.get("tenant")
+            site = entry.get("site")
+            base_url = entry.get("base_url")
+
+            if (
+                not isinstance(company_name, str)
+                or not company_name.strip()
+                or not isinstance(tenant, str)
+                or not tenant.strip()
+                or not isinstance(site, str)
+                or not site.strip()
+                or not isinstance(base_url, str)
+                or not base_url.strip()
+            ):
+                raise CollectionConfigurationError(
+                    "Workday company config requires non-empty company, tenant, "
+                    "site, and base_url fields"
+                )
+
+            applied_facets = entry.get("applied_facets")
+            if applied_facets is not None and not isinstance(applied_facets, dict):
+                raise CollectionConfigurationError(
+                    "Workday company config applied_facets must be an object"
+                )
+
+            page_size = entry.get("page_size", 20)
+            if not isinstance(page_size, int) or page_size <= 0:
+                raise CollectionConfigurationError(
+                    "Workday company config page_size must be a positive integer"
+                )
+
+            max_pages = entry.get("max_pages", 5)
+            if not isinstance(max_pages, int) or max_pages <= 0:
+                raise CollectionConfigurationError(
+                    "Workday company config max_pages must be a positive integer"
+                )
+
+            search_text = entry.get("search_text", "")
+            if not isinstance(search_text, str):
+                raise CollectionConfigurationError(
+                    "Workday company config search_text must be a string"
+                )
+
+            collectors.append(
+                WorkdayCollector(
+                    settings=self._settings,
+                    client=self._client,
+                    company_name=company_name.strip(),
+                    tenant=tenant.strip(),
+                    site=site.strip(),
+                    base_url=base_url.strip(),
+                    applied_facets=applied_facets,
+                    page_size=page_size,
+                    max_pages=max_pages,
+                    search_text=search_text.strip(),
+                )
+            )
+
+        return collectors
+
+    def _build_recruitee_collectors(
+        self,
+        config: dict[str, Any] | None,
+    ) -> list[object]:
+        payload = self._as_dict(config)
+        companies = payload.get("companies")
+
+        if not isinstance(companies, list) or not companies:
+            raise CollectionConfigurationError(
+                "Recruitee collection_config.companies must be a non-empty list"
+            )
+
+        collectors: list[object] = []
+        for entry in companies:
+            if not isinstance(entry, dict):
+                raise CollectionConfigurationError(
+                    "Recruitee collection_config.companies entries must be objects"
+                )
+
+            company_name = entry.get("company")
+            subdomain = entry.get("subdomain")
+            careers_url = entry.get("careers_url")
+
+            if (
+                not isinstance(company_name, str)
+                or not company_name.strip()
+                or not isinstance(subdomain, str)
+                or not subdomain.strip()
+                or not isinstance(careers_url, str)
+                or not careers_url.strip()
+            ):
+                raise CollectionConfigurationError(
+                    "Recruitee company config requires non-empty company, "
+                    "subdomain, and careers_url fields"
+                )
+
+            collectors.append(
+                RecruiteeCollector(
+                    settings=self._settings,
+                    client=self._client,
+                    company_name=company_name.strip(),
+                    subdomain=subdomain.strip(),
+                    careers_url=careers_url.strip(),
+                )
+            )
+
+        return collectors
+
+    def _build_sap_successfactors_collectors(
+        self,
+        config: dict[str, Any] | None,
+    ) -> list[object]:
+        payload = self._as_dict(config)
+        companies = payload.get("companies")
+
+        if not isinstance(companies, list) or not companies:
+            raise CollectionConfigurationError(
+                "SAP SuccessFactors collection_config.companies must be a "
+                "non-empty list"
+            )
+
+        collectors: list[object] = []
+        for entry in companies:
+            if not isinstance(entry, dict):
+                raise CollectionConfigurationError(
+                    "SAP SuccessFactors collection_config.companies entries must "
+                    "be objects"
+                )
+
+            company_name = entry.get("company")
+            careers_url = entry.get("careers_url")
+            search_url = entry.get("search_url")
+            page_size = entry.get("page_size")
+
+            if (
+                not isinstance(company_name, str)
+                or not company_name.strip()
+                or not isinstance(careers_url, str)
+                or not careers_url.strip()
+                or not isinstance(search_url, str)
+                or not search_url.strip()
+                or not isinstance(page_size, int)
+                or page_size <= 0
+            ):
+                raise CollectionConfigurationError(
+                    "SAP SuccessFactors company config requires non-empty company, "
+                    "careers_url, search_url, and a positive page_size"
+                )
+
+            max_pages = entry.get("max_pages", 2)
+            if not isinstance(max_pages, int) or max_pages <= 0:
+                raise CollectionConfigurationError(
+                    "SAP SuccessFactors company config max_pages must be a "
+                    "positive integer"
+                )
+
+            collectors.append(
+                SAPSuccessFactorsCollector(
+                    settings=self._settings,
+                    client=self._client,
+                    company_name=company_name.strip(),
+                    careers_url=careers_url.strip(),
+                    search_url=search_url.strip(),
+                    page_size=page_size,
+                    max_pages=max_pages,
+                )
+            )
+
+        return collectors
 
     @staticmethod
     def _as_dict(config: dict[str, Any] | None) -> dict[str, Any]:

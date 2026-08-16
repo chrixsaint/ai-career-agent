@@ -11,6 +11,11 @@ from app.services.collection.providers.ashby import AshbyCollector
 from app.services.collection.providers.greenhouse import GreenhouseCollector
 from app.services.collection.providers.jooble import JoobleCollector
 from app.services.collection.providers.lever import LeverCollector
+from app.services.collection.providers.recruitee import RecruiteeCollector
+from app.services.collection.providers.sap_successfactors import (
+    SAPSuccessFactorsCollector,
+)
+from app.services.collection.providers.workday import WorkdayCollector
 
 
 def test_factory_builds_greenhouse_collectors_from_board_tokens() -> None:
@@ -120,6 +125,190 @@ def test_factory_builds_ashby_collectors_from_board_names() -> None:
     assert all(collector.include_compensation is True for collector in collectors)
 
 
+def test_factory_builds_workday_collectors_for_nxp_lseg_and_ptc() -> None:
+    source = JobSource(
+        name="workday",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "NXP Semiconductors Romania",
+                    "tenant": "nxp",
+                    "site": "careers",
+                    "base_url": "https://nxp.wd3.myworkdayjobs.com/careers",
+                    "applied_facets": {
+                        "Location_Country": ["f2e609fe92974a55a05fc1cdc2852122"]
+                    },
+                    "max_pages": 2,
+                },
+                {
+                    "company": "LSEG Romania",
+                    "tenant": "lseg",
+                    "site": "Careers",
+                    "base_url": "https://lseg.wd3.myworkdayjobs.com/Careers",
+                },
+                {
+                    "company": "PTC Romania",
+                    "tenant": "ptc",
+                    "site": "PTC",
+                    "base_url": "https://ptc.wd1.myworkdayjobs.com/PTC",
+                    "search_text": "Romania",
+                },
+            ]
+        },
+    )
+
+    collectors = CollectorFactory().build_collectors(source)
+
+    assert len(collectors) == 3
+    assert all(isinstance(collector, WorkdayCollector) for collector in collectors)
+    assert [collector.company_name for collector in collectors] == [
+        "NXP Semiconductors Romania",
+        "LSEG Romania",
+        "PTC Romania",
+    ]
+    assert [collector.tenant for collector in collectors] == ["nxp", "lseg", "ptc"]
+    assert [collector.site for collector in collectors] == ["careers", "Careers", "PTC"]
+    assert collectors[0].applied_facets == {
+        "Location_Country": ["f2e609fe92974a55a05fc1cdc2852122"]
+    }
+    assert collectors[0].max_pages == 2
+    assert collectors[2].search_text == "Romania"
+
+
+def test_factory_builds_recruitee_collectors_for_tbi_and_veo() -> None:
+    source = JobSource(
+        name="recruitee",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "tbi bank",
+                    "subdomain": "tbibankro",
+                    "careers_url": "https://tbibankro.recruitee.com",
+                },
+                {
+                    "company": "Veo",
+                    "subdomain": "veocareers",
+                    "careers_url": "https://veocareers.recruitee.com",
+                },
+            ]
+        },
+    )
+
+    collectors = CollectorFactory().build_collectors(source)
+
+    assert len(collectors) == 2
+    assert all(isinstance(collector, RecruiteeCollector) for collector in collectors)
+    assert [collector.company_name for collector in collectors] == ["tbi bank", "Veo"]
+    assert [collector.subdomain for collector in collectors] == [
+        "tbibankro",
+        "veocareers",
+    ]
+
+
+def test_factory_builds_successfactors_collectors_for_sap_and_lactalis() -> None:
+    source = JobSource(
+        name="sap_successfactors",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "SAP Romania",
+                    "careers_url": "https://jobs.sap.com",
+                    "search_url": (
+                        "https://jobs.sap.com/search/?q=&sortColumn=referencedate"
+                        "&sortDirection=desc"
+                    ),
+                    "page_size": 25,
+                    "max_pages": 2,
+                },
+                {
+                    "company": "Lactalis Romania",
+                    "careers_url": "https://jobs.lactalisexperience.fr",
+                    "search_url": (
+                        "https://jobs.lactalisexperience.fr/search/?q=&"
+                        "sortColumn=referencedate&sortDirection=desc"
+                    ),
+                    "page_size": 20,
+                },
+            ]
+        },
+    )
+
+    collectors = CollectorFactory().build_collectors(source)
+
+    assert len(collectors) == 2
+    assert all(
+        isinstance(collector, SAPSuccessFactorsCollector) for collector in collectors
+    )
+    assert [collector.company_name for collector in collectors] == [
+        "SAP Romania",
+        "Lactalis Romania",
+    ]
+    assert collectors[0].page_size == 25
+    assert collectors[0].max_pages == 2
+    assert collectors[1].page_size == 20
+
+
+def test_factory_rejects_invalid_successfactors_companies_configuration() -> None:
+    source = JobSource(
+        name="sap_successfactors",
+        type=SourceType.career_page,
+        collection_config={"companies": []},
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
+def test_factory_rejects_successfactors_company_with_missing_required_fields() -> None:
+    source = JobSource(
+        name="sap_successfactors",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "SAP Romania",
+                    "careers_url": "https://jobs.sap.com",
+                }
+            ]
+        },
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
+def test_factory_rejects_invalid_recruitee_companies_configuration() -> None:
+    source = JobSource(
+        name="recruitee",
+        type=SourceType.career_page,
+        collection_config={"companies": []},
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
+def test_factory_rejects_recruitee_company_with_missing_required_fields() -> None:
+    source = JobSource(
+        name="recruitee",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "tbi bank",
+                    "subdomain": "tbibankro",
+                }
+            ]
+        },
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
 def test_factory_rejects_invalid_anofm_county_ids() -> None:
     source = JobSource(
         name="anofm",
@@ -128,6 +317,36 @@ def test_factory_rejects_invalid_anofm_county_ids() -> None:
             "county_ids": [2, "bad"],
             "freshness_days": 14,
             "row_count": 100,
+        },
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
+def test_factory_rejects_invalid_workday_companies_configuration() -> None:
+    source = JobSource(
+        name="workday",
+        type=SourceType.career_page,
+        collection_config={"companies": []},
+    )
+
+    with pytest.raises(CollectionConfigurationError):
+        CollectorFactory().build_collectors(source)
+
+
+def test_factory_rejects_workday_company_with_missing_required_fields() -> None:
+    source = JobSource(
+        name="workday",
+        type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "NXP Semiconductors Romania",
+                    "tenant": "nxp",
+                    "site": "careers",
+                }
+            ]
         },
     )
 

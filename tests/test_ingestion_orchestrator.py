@@ -18,6 +18,11 @@ from app.services.collection.providers.ashby import AshbyCollector
 from app.services.collection.providers.greenhouse import GreenhouseCollector
 from app.services.collection.providers.jooble import JoobleCollector
 from app.services.collection.providers.lever import LeverCollector
+from app.services.collection.providers.recruitee import RecruiteeCollector
+from app.services.collection.providers.sap_successfactors import (
+    SAPSuccessFactorsCollector,
+)
+from app.services.collection.providers.workday import WorkdayCollector
 
 pytestmark = pytest.mark.anyio
 
@@ -143,6 +148,63 @@ def _make_ashby_capture(index: int) -> RawJobCapture:
         salary_text="$140k",
         date_posted=datetime.now(timezone.utc),
         raw_payload={"id": f"ashby-{index}"},
+    )
+
+
+def _make_workday_capture(index: int) -> RawJobCapture:
+    return RawJobCapture(
+        source=RawJobSource(
+            name="workday",
+            type=RawSourceType.CAREER_PAGE,
+            base_url="https://lseg.wd3.myworkdayjobs.com/Careers",
+            provider_job_id=f"R{index}",
+            collected_at=datetime.now(timezone.utc),
+        ),
+        title=f"Workday Engineer {index}",
+        company_name="LSEG Romania",
+        job_url=f"https://lseg.wd3.myworkdayjobs.com/Careers/job/Bucharest/Role_R{index}",
+        location="Bucharest, Romania",
+        description="Role collected from Workday.",
+        date_posted=datetime.now(timezone.utc),
+        raw_payload={"id": f"R{index}"},
+    )
+
+
+def _make_recruitee_capture(index: int) -> RawJobCapture:
+    return RawJobCapture(
+        source=RawJobSource(
+            name="recruitee",
+            type=RawSourceType.CAREER_PAGE,
+            base_url="https://tbibankro.recruitee.com",
+            provider_job_id=str(index),
+            collected_at=datetime.now(timezone.utc),
+        ),
+        title=f"Recruitee Role {index}",
+        company_name="tbi bank",
+        job_url=f"https://tbibankro.recruitee.com/o/role-{index}",
+        location="Bucuresti, Romania",
+        description="Role collected via Recruitee public API.",
+        date_posted=datetime.now(timezone.utc),
+        raw_payload={"id": index},
+    )
+
+
+def _make_successfactors_capture(index: int) -> RawJobCapture:
+    return RawJobCapture(
+        source=RawJobSource(
+            name="sap_successfactors",
+            type=RawSourceType.CAREER_PAGE,
+            base_url="https://jobs.sap.com",
+            provider_job_id=str(index),
+            collected_at=datetime.now(timezone.utc),
+        ),
+        title=f"SuccessFactors Role {index}",
+        company_name="SAP Romania",
+        job_url=f"https://jobs.sap.com/job/Walldorf-Role/{index}/",
+        location="Walldorf, DE, 69190",
+        description="Role collected via SuccessFactors public pages.",
+        date_posted=datetime.now(timezone.utc),
+        raw_payload={"id": index},
     )
 
 
@@ -581,3 +643,154 @@ async def test_ingestion_persists_null_title_translated_for_new_jobs(
     assert persisted is not None
     assert persisted.title == "Inginer software"
     assert persisted.title_translated is None
+
+
+async def test_ingestion_workday_duplicate_records_are_skipped(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.collection import orchestrator
+
+    await _seed_source(
+        session,
+        name="workday",
+        source_type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "LSEG Romania",
+                    "tenant": "lseg",
+                    "site": "Careers",
+                    "base_url": "https://lseg.wd3.myworkdayjobs.com/Careers",
+                    "max_pages": 1,
+                }
+            ]
+        },
+        base_url="https://lseg.wd3.myworkdayjobs.com/Careers",
+    )
+    await session.commit()
+
+    async def fake_workday_fetch(self: WorkdayCollector) -> list[RawJobCapture]:
+        _ = self
+        return [_make_workday_capture(123), _make_workday_capture(123)]
+
+    monkeypatch.setattr(WorkdayCollector, "fetch", fake_workday_fetch)
+
+    result = await orchestrator.run_ingestion_pipeline(session)
+
+    assert result == {
+        "fetched": 2,
+        "inserted": 1,
+        "skipped": 1,
+        "source_failures": 0,
+        "expired_deleted": 0,
+    }
+
+
+async def test_ingestion_recruitee_duplicate_records_are_skipped(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.collection import orchestrator
+
+    await _seed_source(
+        session,
+        name="recruitee",
+        source_type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "tbi bank",
+                    "subdomain": "tbibankro",
+                    "careers_url": "https://tbibankro.recruitee.com",
+                },
+                {
+                    "company": "Veo",
+                    "subdomain": "veocareers",
+                    "careers_url": "https://veocareers.recruitee.com",
+                },
+            ]
+        },
+        base_url="https://tbibankro.recruitee.com",
+    )
+    await session.commit()
+
+    async def fake_recruitee_fetch(self: RecruiteeCollector) -> list[RawJobCapture]:
+        if self.company_name == "Veo":
+            return []
+        return [_make_recruitee_capture(10), _make_recruitee_capture(10)]
+
+    monkeypatch.setattr(RecruiteeCollector, "fetch", fake_recruitee_fetch)
+
+    result = await orchestrator.run_ingestion_pipeline(session)
+
+    assert result == {
+        "fetched": 2,
+        "inserted": 1,
+        "skipped": 1,
+        "source_failures": 0,
+        "expired_deleted": 0,
+    }
+
+
+async def test_ingestion_successfactors_duplicate_records_are_skipped(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.collection import orchestrator
+
+    await _seed_source(
+        session,
+        name="sap_successfactors",
+        source_type=SourceType.career_page,
+        collection_config={
+            "companies": [
+                {
+                    "company": "SAP Romania",
+                    "careers_url": "https://jobs.sap.com",
+                    "search_url": (
+                        "https://jobs.sap.com/search/?q=&sortColumn="
+                        "referencedate&sortDirection=desc"
+                    ),
+                    "page_size": 25,
+                },
+                {
+                    "company": "Lactalis Romania",
+                    "careers_url": "https://jobs.lactalisexperience.fr",
+                    "search_url": (
+                        "https://jobs.lactalisexperience.fr/search/?q=&"
+                        "sortColumn=referencedate&sortDirection=desc"
+                    ),
+                    "page_size": 20,
+                },
+            ]
+        },
+        base_url="https://jobs.sap.com",
+    )
+    await session.commit()
+
+    async def fake_successfactors_fetch(
+        self: SAPSuccessFactorsCollector,
+    ) -> list[RawJobCapture]:
+        if self.company_name == "Lactalis Romania":
+            return []
+        return [
+            _make_successfactors_capture(449524),
+            _make_successfactors_capture(449524),
+        ]
+
+    monkeypatch.setattr(
+        SAPSuccessFactorsCollector,
+        "fetch",
+        fake_successfactors_fetch,
+    )
+
+    result = await orchestrator.run_ingestion_pipeline(session)
+
+    assert result == {
+        "fetched": 2,
+        "inserted": 1,
+        "skipped": 1,
+        "source_failures": 0,
+        "expired_deleted": 0,
+    }
