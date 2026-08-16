@@ -32,6 +32,7 @@ async def _seed_terminal_jobs(session: AsyncSession) -> None:
     await session.flush()
 
     now = datetime(2026, 8, 15, 12, 0)
+    now_utc = datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc)
     session.add_all(
         [
             Job(
@@ -46,6 +47,8 @@ async def _seed_terminal_jobs(session: AsyncSession) -> None:
                 status=JobStatus.discovered,
                 company_id=company.id,
                 source_id=greenhouse.id,
+                created_at=now_utc - timedelta(hours=2),
+                updated_at=now_utc - timedelta(hours=2),
             ),
             Job(
                 fingerprint="cli-recent-2",
@@ -59,6 +62,8 @@ async def _seed_terminal_jobs(session: AsyncSession) -> None:
                 status=JobStatus.discovered,
                 company_id=company.id,
                 source_id=greenhouse.id,
+                created_at=now_utc - timedelta(hours=20),
+                updated_at=now_utc - timedelta(hours=20),
             ),
             Job(
                 fingerprint="cli-old-1",
@@ -72,6 +77,8 @@ async def _seed_terminal_jobs(session: AsyncSession) -> None:
                 status=JobStatus.discovered,
                 company_id=company.id,
                 source_id=greenhouse.id,
+                created_at=now_utc - timedelta(days=3),
+                updated_at=now_utc - timedelta(days=3),
             ),
             Job(
                 fingerprint="cli-unknown-1",
@@ -85,6 +92,8 @@ async def _seed_terminal_jobs(session: AsyncSession) -> None:
                 status=JobStatus.discovered,
                 company_id=company.id,
                 source_id=jooble.id,
+                created_at=now_utc - timedelta(hours=1),
+                updated_at=now_utc - timedelta(hours=1),
             ),
         ]
     )
@@ -100,9 +109,10 @@ async def _run_cli(session: AsyncSession, **kwargs: object) -> str:
         query=kwargs.get("query"),
         location=kwargs.get("location"),
         posted_within=kwargs.get("posted_within"),
+        added_within=kwargs.get("added_within"),
         source=kwargs.get("source"),
         limit=int(kwargs.get("limit", 20)),
-        sort=str(kwargs.get("sort", "newest")),
+        sort=kwargs.get("sort") if "sort" in kwargs else None,
         now_utc=now,
         stream=stream,
     )
@@ -120,6 +130,67 @@ async def test_posted_within_7d_filters_by_date_and_excludes_null(
     assert "Recent Backend Role" in output
     assert "Old Backend Role" not in output
     assert "Unknown Date Role" not in output
+
+
+async def test_added_within_1d_filters_by_created_at_and_includes_null_date_posted(
+    session: AsyncSession,
+) -> None:
+    await _seed_terminal_jobs(session)
+
+    output = await _run_cli(session, added_within="1d", limit=50)
+
+    unknown_idx = output.index("Unknown Date Role")
+    recent_python_idx = output.index("Recent Python Role")
+    recent_backend_idx = output.index("Recent Backend Role")
+
+    assert "Recent Python Role" in output
+    assert "Recent Backend Role" in output
+    assert "Unknown Date Role" in output
+    assert "Old Backend Role" not in output
+    assert unknown_idx < recent_python_idx < recent_backend_idx
+
+
+async def test_added_within_can_be_combined_with_query(
+    session: AsyncSession,
+) -> None:
+    await _seed_terminal_jobs(session)
+
+    output = await _run_cli(session, added_within="1d", query="python", limit=50)
+
+    assert "Recent Python Role" in output
+    assert "Unknown Date Role" in output
+    assert "Recent Backend Role" not in output
+    assert "Old Backend Role" not in output
+
+
+async def test_added_within_can_be_combined_with_source(
+    session: AsyncSession,
+) -> None:
+    await _seed_terminal_jobs(session)
+
+    output = await _run_cli(session, added_within="1d", source="jooble", limit=50)
+
+    assert "Unknown Date Role" in output
+    assert "Recent Python Role" not in output
+
+
+async def test_added_within_plus_explicit_newest_uses_date_posted_ordering(
+    session: AsyncSession,
+) -> None:
+    await _seed_terminal_jobs(session)
+
+    output = await _run_cli(
+        session,
+        added_within="1d",
+        sort="newest",
+        limit=50,
+    )
+
+    recent_python_idx = output.index("Recent Python Role")
+    recent_backend_idx = output.index("Recent Backend Role")
+    unknown_idx = output.index("Unknown Date Role")
+
+    assert recent_python_idx < recent_backend_idx < unknown_idx
 
 
 async def test_newest_first_sort_places_known_dates_first_and_null_last(

@@ -27,7 +27,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "--posted-within",
         type=str,
         default=None,
-        help="Only include jobs posted within N days, for example 7d.",
+        help=(
+            "Only include jobs posted within the specified period (Nd), for example 7d."
+        ),
+    )
+    parser.add_argument(
+        "--added-within",
+        type=str,
+        default=None,
+        help=(
+            "Only include jobs added to our database within the specified "
+            "period (Nd), for example 1d."
+        ),
     )
     parser.add_argument(
         "--source",
@@ -45,8 +56,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sort",
         type=str,
         choices=[TerminalSort.newest],
-        default=TerminalSort.newest,
-        help="Sort strategy. Currently supported: newest.",
+        default=None,
+        help=(
+            "Sort strategy. Currently supported: newest. If omitted, "
+            "--added-within uses newest database additions first."
+        ),
     )
     return parser
 
@@ -62,6 +76,21 @@ def _parse_posted_within(value: str | None, *, now_utc: datetime) -> datetime | 
     days = int(match.group("days"))
     if days < 0:
         raise ValueError("--posted-within day count must be >= 0")
+
+    return now_utc - timedelta(days=days)
+
+
+def _parse_added_within(value: str | None, *, now_utc: datetime) -> datetime | None:
+    if value is None:
+        return None
+
+    match = _DATE_FILTER_RE.match(value.strip())
+    if match is None:
+        raise ValueError("--added-within must use Nd format, for example 1d")
+
+    days = int(match.group("days"))
+    if days < 0:
+        raise ValueError("--added-within day count must be >= 0")
 
     return now_utc - timedelta(days=days)
 
@@ -91,9 +120,10 @@ async def run_jobs_command(
     query: str | None,
     location: str | None,
     posted_within: str | None,
+    added_within: str | None,
     source: str | None,
     limit: int,
-    sort: str,
+    sort: str | None,
     now_utc: datetime | None = None,
     stream: TextIO | None = None,
 ) -> int:
@@ -104,6 +134,8 @@ async def run_jobs_command(
         raise ValueError("--limit must be >= 1")
 
     posted_after_utc = _parse_posted_within(posted_within, now_utc=now)
+    added_after_utc = _parse_added_within(added_within, now_utc=now)
+    prefer_created_at_sort = added_after_utc is not None and sort is None
 
     service = JobBrowseService()
     jobs = await service.search_terminal_jobs(
@@ -111,6 +143,8 @@ async def run_jobs_command(
         query=query,
         location=location,
         posted_after_utc=posted_after_utc,
+        added_after_utc=added_after_utc,
+        prefer_created_at_sort=prefer_created_at_sort,
         source_name=source,
         limit=limit,
         sort=sort,
@@ -159,6 +193,7 @@ async def _main_async(args: argparse.Namespace) -> int:
             query=args.query,
             location=args.location,
             posted_within=args.posted_within,
+            added_within=args.added_within,
             source=args.source,
             limit=args.limit,
             sort=args.sort,

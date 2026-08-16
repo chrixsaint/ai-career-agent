@@ -123,9 +123,11 @@ class JobBrowseService:
         query: str | None,
         location: str | None,
         posted_after_utc: datetime | None,
+        added_after_utc: datetime | None,
+        prefer_created_at_sort: bool,
         source_name: str | None,
         limit: int,
-        sort: str,
+        sort: str | None,
     ) -> list[Job]:
         """Return read-only terminal search results with DB-layer filtering."""
         stmt = (
@@ -159,12 +161,17 @@ class JobBrowseService:
             stmt = stmt.where(Job.date_posted.is_not(None))
             stmt = stmt.where(Job.date_posted >= normalized_cutoff)
 
-        if sort == TerminalSort.newest:
+        if added_after_utc is not None:
+            stmt = stmt.where(Job.created_at >= added_after_utc)
+
+        if sort == TerminalSort.newest or (sort is None and not prefer_created_at_sort):
             stmt = stmt.order_by(
                 Job.date_posted.is_(None).asc(),
                 Job.date_posted.desc(),
                 Job.created_at.desc(),
             )
+        elif sort is None and prefer_created_at_sort:
+            stmt = stmt.order_by(Job.created_at.desc())
 
         stmt = stmt.limit(limit)
         result = await session.execute(stmt)

@@ -218,6 +218,7 @@ This section focuses on repeatable commands used during development.
 #### Start the graphyical postgress server(pgAdmin)
 
 - `/usr/pgadmin4/venv/bin/python3 /usr/pgadmin4/web/pgAdmin4.py`
+- `http://127.0.0.1:5050/browser/`
 
 SAFE ROUTINE QUERIES (read-only):
 
@@ -1337,10 +1338,36 @@ PYTHONPATH=. uv run python -m app.cli.refresh
 
 Run ingestion pipeline (collection, dedupe, persist, retention, counters).
 
-### 26.5 Job search
+### 26.5 Job search see what was newly added
 
 ```bash
-PYTHONPATH=. uv run python -m app.cli.jobs --limit 20 --sort newest
+PYTHONPATH=. uv run python -m app.cli.jobs \
+  --added-within 1d \
+  --limit 50
+```
+```bash
+PYTHONPATH=. uv run python -m app.cli.jobs \
+  --query "engineering" \
+  --location "București" \
+  --added-within 1d \
+  --limit 50
+```
+## exactly the top 15 cities in ROMANIA and their 
+```bash
+cd ~/Projects/ai-career-agent && \
+psql postgres -c "
+SELECT
+    split_part(j.location, ' > ', 1) AS area,
+    COUNT(*) AS recent_jobs
+FROM job j
+JOIN job_source js ON js.id = j.source_id
+WHERE js.name = 'anofm'
+  AND j.date_posted IS NOT NULL
+  AND j.date_posted >= CURRENT_TIMESTAMP - INTERVAL '14 days'
+GROUP BY split_part(j.location, ' > ', 1)
+ORDER BY recent_jobs DESC
+LIMIT 15;
+"
 ```
 
 Show newest jobs.
