@@ -1352,7 +1352,7 @@ PYTHONPATH=. uv run python -m app.cli.jobs \
   --added-within 1d \
   --limit 50
 ```
-## exactly the top 15 cities in ROMANIA and their 
+## exactly the top 15 cities in ROMANIA and their
 ```bash
 cd ~/Projects/ai-career-agent && \
 psql postgres -c "
@@ -1538,7 +1538,7 @@ Migration errors?
 Unexpected counts?
   -> run read-only source/translation/retention SQL checks
 ```
-
+ref
 ---
 
 ## 30. Final Notes for Long-Term Use
