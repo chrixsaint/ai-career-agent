@@ -90,6 +90,10 @@ and
 uv run ...
 ```
 
+```bash
+PYTHONPATH=. uv run python -m app.cli.assistance --help
+```
+
 Guideline:
 
 - Prefer `uv run ...` for reproducible tool execution with project dependencies.
@@ -1295,6 +1299,10 @@ Change to repository root.
 ```bash
 uv sync
 ```
+```bash
+libreoffice ~/Projects/ai-career-agent/generated/real-sap/A-001/resume.docx`
+```
+
 
 Install/sync dependencies for project environment.
 
@@ -1330,7 +1338,41 @@ curl -s http://127.0.0.1:8000/health
 
 Health probe for running server.
 
-### 26.4 Refresh
+
+
+## Generate pdf from and docx file from URL link
+```bash
+rm -rf generated
+
+uv run python -m app.cli.assistance \
+  --url "https://wd1.myworkdaysite.com/recruiting/ssctech/SSCTechnologies/job/Bucharest-Romania/QA-Accessibility-Engineer---PA26Q3QAJH97_R45370?source=LinkedIn"
+```
+
+## Generate pdf from job description job-description-standard.md file
+```bash
+rm -rf generated
+
+uv run python -m app.cli.assistance \
+  --description-file input/job-description-standard.md \
+  --company "Webbing" \
+  --job-title "Junior Technical Support Specialist"
+
+```
+
+### 26.4 Refresh from the Server
+```bash
+PYTHONPATH=. uv run python -m app.cli.refresh
+```
+## Generate only PDF after editing docx files 
+```bash
+libreoffice --headless --convert-to pdf \
+  --outdir generated/generated/applications/classified-input-17b6a5e502f648e4 \
+  generated/generated/applications/classified-input-17b6a5e502f648e4/resume.docx \
+  generated/generated/applications/classified-input-17b6a5e502f648e4/cover_letter.docx
+
+```
+
+
 
 ```bash
 PYTHONPATH=. uv run python -m app.cli.refresh

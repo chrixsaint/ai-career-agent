@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -22,6 +23,42 @@ from app.services.collection.models import RawJobCapture
 from app.services.processing.duplicate_detection import DuplicateDetectionService
 
 logger = logging.getLogger(__name__)
+
+_TRIVIAL_JOB_DESCRIPTIONS = {
+    "we help the world run better",
+    "join our team",
+    "work with us",
+    "career opportunity",
+}
+
+
+def is_substantive_job_description(description: str | None) -> bool:
+    """Return whether a job description contains meaningful vacancy content."""
+    if not description or not description.strip():
+        return False
+
+    normalized = " ".join(description.split()).strip()
+    if normalized.casefold() in _TRIVIAL_JOB_DESCRIPTIONS:
+        return False
+
+    words = normalized.split()
+    sentences = [part for part in re.split(r"[.!?]+", normalized) if part.strip()]
+    content_signals = (
+        "responsibil",
+        "requirement",
+        "qualif",
+        "experience",
+        "skill",
+        "technology",
+        "duties",
+        "support",
+        "develop",
+        "build",
+    )
+    has_content_signal = any(
+        signal in normalized.casefold() for signal in content_signals
+    )
+    return len(words) >= 5 and (len(sentences) >= 2 or has_content_signal)
 
 
 def compute_fingerprint(title: str, company_name: str, location: str | None) -> str:
@@ -73,9 +110,15 @@ async def _persist_job(
     fingerprint = compute_fingerprint(job.title, job.company_name, job.location)
 
     existing = await session.scalar(
-        sa.select(Job.id).where(Job.fingerprint == fingerprint)
+        sa.select(Job).where(Job.fingerprint == fingerprint)
     )
     if existing is not None:
+        if not is_substantive_job_description(
+            existing.description
+        ) and is_substantive_job_description(job.description):
+            existing.description = job.description.strip()
+            await session.flush()
+            return True
         return False
 
     record = Job(

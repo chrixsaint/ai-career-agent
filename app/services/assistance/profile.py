@@ -71,6 +71,14 @@ class EvidenceStrength(str, Enum):
     STRONG = "strong"
 
 
+class CredentialCategory(str, Enum):
+    """Presentation category for credential and training records."""
+
+    CERTIFICATION = "certification"
+    PROFESSIONAL_TRAINING = "professional_training"
+    SAFETY_TRAINING = "safety_training"
+
+
 class SkillCategory(str, Enum):
     """Categories for structured skill taxonomy."""
 
@@ -252,6 +260,7 @@ class CertificationEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(..., min_length=1)
+    category: CredentialCategory = Field(default=CredentialCategory.CERTIFICATION)
     issuer: str | None = None
     issue_date: str | None = None
     expiry_date: str | None = None
@@ -391,6 +400,7 @@ __all__ = [
     "CareerTrack",
     "CertificationEntry",
     "ContactInformation",
+    "CredentialCategory",
     "EducationEntry",
     "EvidenceItem",
     "EvidenceStrength",

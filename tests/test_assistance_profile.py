@@ -21,6 +21,7 @@ from app.services.assistance.profile import (
     SourceType,
     TargetRolePreferences,
 )
+from app.services.assistance.profile_data import MASTER_CANDIDATE_PROFILE
 
 
 def _sample_profile() -> MasterCandidateProfile:
@@ -205,6 +206,37 @@ def test_full_nested_master_candidate_profile() -> None:
     assert profile.skills[0].aliases == ["Python 3", "py"]
     assert profile.target_role_preferences.remote_preference is True
     assert profile.evidence[0].strength == EvidenceStrength.MODERATE
+
+
+def test_alx_certificate_provenance_and_training_representation() -> None:
+    certificate = next(
+        item
+        for item in MASTER_CANDIDATE_PROFILE.evidence
+        if item.id == "ev_cert_alx_software_engineering"
+    )
+    alx = next(
+        item
+        for item in MASTER_CANDIDATE_PROFILE.experience
+        if item.organization == "ALX Africa"
+    )
+
+    assert certificate.verified is True
+    assert certificate.strength == EvidenceStrength.STRONG
+    assert certificate.source_reference == "ALX Software Engineering certificate"
+    assert "ALX Software Engineering Programme" in certificate.claim
+    assert "Back-end specialization" in certificate.claim
+    assert "30 August 2024" in certificate.claim
+    assert alx.title == "ALX Software Engineering Programme — Back-end Specialization"
+    assert alx.start_date == "Sep 2023"
+    assert alx.end_date == "Aug 2024"
+    assert alx.employment_type == "Training"
+    assert alx.evidence_ids == [
+        "ev_exp_alx",
+        "ev_skill_mysql",
+        "ev_cert_alx_software_engineering",
+    ]
+    assert "Present" not in (alx.start_date or "")
+    assert "Present" not in (alx.end_date or "")
 
 
 def test_contact_information_model() -> None:
@@ -553,6 +585,36 @@ def test_nested_data_preservation() -> None:
         CareerTrack.SOFTWARE_ENGINEERING,
     ]
     assert profile.evidence[0].source_reference == "University Lab internship record"
+
+
+def test_masters_profile_preserves_canonical_representation_and_evidence() -> None:
+    education = MASTER_CANDIDATE_PROFILE.education[0]
+    evidence = next(
+        item for item in MASTER_CANDIDATE_PROFILE.evidence if item.id == "ev_edu_msc"
+    )
+
+    assert education.degree == (
+        "M.Sc. in Biomedical Engineering (Smart Biomaterials and Applications)"
+    )
+    assert education.institution == (
+        "National University of Science and Technology POLITEHNICA Bucharest "
+        "(Faculty of Medical Engineering)"
+    )
+    assert education.field_of_study == "Biomedical Engineering"
+    assert education.description == "Smart Biomaterials and Applications"
+    assert education.location == "Bucharest, Romania"
+    assert education.start_date == "2024-10"
+    assert education.end_date == "2026-06"
+    assert education.evidence_ids == ["ev_edu_msc"]
+    assert evidence.verified is True
+    assert evidence.strength == EvidenceStrength.STRONG
+    assert "Smart Biomaterials and Applications" in evidence.claim
+    assert "Faculty of Medical Engineering" in evidence.claim
+    assert "Bucharest, Romania" in evidence.claim
+
+
+def test_canonical_contact_phone_is_preserved() -> None:
+    assert MASTER_CANDIDATE_PROFILE.contact.phone == "+40 732598205"
 
 
 def test_no_accidental_mutation_of_original_nested_objects() -> None:

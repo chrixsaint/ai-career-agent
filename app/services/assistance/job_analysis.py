@@ -4,6 +4,8 @@ cover-letter generation.
 
 from __future__ import annotations
 
+import html
+import re
 from datetime import datetime
 from enum import Enum
 
@@ -22,8 +24,10 @@ class MatchStatus(str, Enum):
     """Evidence-based match status for comparing the candidate against a job."""
 
     verified_match = "verified_match"
+    strong_match = "strong_match"
     partial_match = "partial_match"
     transferable_match = "transferable_match"
+    weak_match = "weak_match"
     missing = "missing"
     unknown = "unknown"
 
@@ -142,6 +146,246 @@ class JobRequirements(BaseModel):
     experience_requirements: list[RequirementItem] = Field(default_factory=list)
     education_requirements: list[RequirementItem] = Field(default_factory=list)
     language_requirements: list[RequirementItem] = Field(default_factory=list)
+    workflows: list[RequirementItem] = Field(default_factory=list)
+    domain_context: list[RequirementItem] = Field(default_factory=list)
+    deliverables: list[RequirementItem] = Field(default_factory=list)
+    missing_mandatory_qualifications: list[RequirementItem] = Field(
+        default_factory=list
+    )
+
+
+_JOB_TECHNOLOGIES: tuple[tuple[str, str], ...] = (
+    ("REST APIs", r"\bRESTful? APIs?\b"),
+    ("PostgreSQL", r"\bPostgreSQL\b"),
+    ("SQL", r"\bSQL(?: queries?)?\b"),
+    ("Java", r"\bJava\b"),
+    ("JSON", r"\bJSON\b"),
+    ("XML", r"\bXML\b"),
+    ("SOAP", r"\bSOAP\b"),
+    ("HTML", r"\bHTML\b"),
+    ("HTTP", r"\bHTTP\b"),
+    ("Python", r"\bPython\b"),
+    ("Node.js", r"\bNode(?:\.js|JS)\b"),
+    ("Go", r"\bGo\b(?=\s+(?:or|and|language|programming))"),
+    ("AWS", r"\bAWS\b"),
+    ("Azure", r"\bAzure\b"),
+    ("microservices", r"\bmicroservices?\b"),
+    ("cloud-native development", r"\bcloud[- ]native\b"),
+    ("distributed systems", r"\bdistributed systems?\b"),
+    ("CI/CD", r"\bCI\s*/\s*CD\b|\bcontinuous integration\b"),
+    ("automation", r"\bautomation\b|\bautomated\b"),
+    ("data modelling", r"\bdata model(?:l?ing)?\b"),
+)
+
+_JOB_SOFT_REQUIREMENTS: tuple[tuple[str, str], ...] = (
+    ("Communication", r"\bcommunicat(?:e|ion|ing)\w*\b"),
+    ("Troubleshooting", r"\btroubleshoot(?:ing)?\b"),
+    ("Problem Solving", r"\bproblem[- ]solving\b|\bproblem-solving\b"),
+    ("Customer Service", r"\bcustomer service\b|\bcustomer interaction\w*\b"),
+    ("Collaboration", r"\bcollaborat(?:e|ion|ing)\w*\b|\bteam environment\w*\b"),
+    ("Technical Documentation", r"\btechnical documentation\b"),
+)
+
+_JOB_BULLET_RE = re.compile(r"^(?:[•●▪◦*-]|\d+[.)])\s*(.+)$")
+_JOB_SECTION_RE = re.compile(
+    r"\b(key tasks?|responsibilit(?:y|ies)|what you(?:'|’|´)?ll build|"
+    r"what you bring|requirements?|qualifications?|duties|experience|"
+    r"deliverables?|what you'll do|about the role)\b",
+    re.IGNORECASE,
+)
+
+_WORKFLOW_PATTERNS: tuple[tuple[str, str], ...] = (
+    (
+        "testing and debugging",
+        r"\btesting\b.{0,80}\bdebugging\b|\bdebugging\b.{0,80}\btesting\b",
+    ),
+    ("CI/CD and deployment", r"\bCI\s*/\s*CD\b|\bdeployment pipelines?\b"),
+    ("automation", r"\bautomation\b|\bautomated workflows?\b"),
+    ("incident response", r"\bincident response\b|\bon[- ]call\b"),
+    (
+        "API and service workflows",
+        r"\bAPIs?\b.{0,80}\bservices?\b|\bservices?\b.{0,80}\bAPIs?\b",
+    ),
+    ("data processing workflows", r"\bdata (?:processing|modelling|modeling)\b"),
+    ("experimental workflows", r"\bexperimental workflows?\b|\bexperimental design\b"),
+    (
+        "documentation workflows",
+        r"\btechnical documentation\b|\bscientific reporting\b",
+    ),
+)
+
+_DOMAIN_CONTEXT_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("Digital Manufacturing", r"\bdigital manufacturing\b|\bmanufacturing execution\b"),
+    ("enterprise software", r"\benterprise software\b|\benterprise scale\b"),
+    ("healthcare", r"\bhealth(?:care)?\b|\bmedical\b"),
+    ("scientific research", r"\bscientific research\b|\bresearch program\b"),
+    ("customer support", r"\bcustomer support\b|\bsupport engineers?\b"),
+)
+
+_RESPONSIBILITY_VERBS = re.compile(
+    r"\b(?:build|built|design|designed|develop|developed|implement|implemented|"
+    r"maintain|maintained|enable|report|solve|analyze|analyse|support|improve|"
+    r"influence|mentor|lead|deliver|create|operate|coordinate)\b",
+    re.IGNORECASE,
+)
+
+
+def extract_job_requirements(description: str | None) -> JobRequirements:
+    """Extract conservative structured requirements from vacancy text only."""
+    if not description or not description.strip():
+        return JobRequirements()
+
+    cleaned = re.sub(r"<[^>]+>", " ", html.unescape(description))
+    cleaned = re.sub(r"\s*•\s*", "\n• ", cleaned)
+    cleaned = re.sub(
+        r"\s+(What you(?:'|´|’)ll build|What you bring|Key tasks include|"
+        r"Where you belong)\s*",
+        r"\n\1\n",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"(?<=[.!?])\s+(?=[A-Z])", "\n", cleaned)
+    lines = [" ".join(line.split()) for line in cleaned.splitlines() if line.strip()]
+    full_text = " ".join(lines)
+    extracted: dict[str, list[RequirementItem]] = {
+        field: []
+        for field in (
+            "required_skills",
+            "preferred_skills",
+            "responsibilities",
+            "technologies",
+            "experience_requirements",
+            "education_requirements",
+            "language_requirements",
+            "workflows",
+            "domain_context",
+            "deliverables",
+            "missing_mandatory_qualifications",
+        )
+    }
+    seen: set[tuple[str, str]] = set()
+
+    def priority_for(text: str) -> RequirementPriority:
+        return (
+            RequirementPriority.PREFERRED
+            if re.search(r"\b(?:plus|preferred|nice to have)\b", text, re.I)
+            else RequirementPriority.REQUIRED
+        )
+
+    def add(field: str, name: str, context: str) -> None:
+        normalized = " ".join(name.split()).strip(" .,;:")
+        key = (field, normalized.casefold())
+        if not normalized or key in seen:
+            return
+        seen.add(key)
+        extracted[field].append(
+            RequirementItem(
+                name=normalized,
+                priority=priority_for(context),
+                details=context,
+                source="job_description",
+            )
+        )
+
+    for name, pattern in _JOB_TECHNOLOGIES:
+        match = re.search(pattern, full_text, re.IGNORECASE)
+        if match:
+            add(
+                "technologies",
+                name,
+                full_text[max(0, match.start() - 80) : match.end() + 120],
+            )
+
+    for name, pattern in _JOB_SOFT_REQUIREMENTS:
+        match = re.search(pattern, full_text, re.IGNORECASE)
+        if match:
+            add(
+                "required_skills",
+                name,
+                full_text[max(0, match.start() - 80) : match.end() + 120],
+            )
+
+    for line in lines:
+        bullet_match = _JOB_BULLET_RE.match(line)
+        candidate = bullet_match.group(1) if bullet_match else line
+        if (
+            _RESPONSIBILITY_VERBS.search(candidate)
+            and len(candidate.split()) >= 4
+            and not re.match(
+                r"^(?:requirements?|qualifications?|what you bring)\s*:?$",
+                candidate,
+                re.I,
+            )
+        ):
+            add("responsibilities", candidate, line)
+
+        for workflow_name, pattern in _WORKFLOW_PATTERNS:
+            if re.search(pattern, candidate, re.IGNORECASE):
+                add("workflows", workflow_name, line)
+
+        for context_name, pattern in _DOMAIN_CONTEXT_PATTERNS:
+            if re.search(pattern, candidate, re.IGNORECASE):
+                add("domain_context", context_name, line)
+
+        if _RESPONSIBILITY_VERBS.search(candidate) and re.search(
+            r"\b(?:features?|services?|solutions?|systems?|applications?|APIs?|"
+            r"reports?|findings?|pipelines?|workflows?|documentation|resolutions?)\b",
+            candidate,
+            re.IGNORECASE,
+        ):
+            add("deliverables", candidate, line)
+
+        education_match = re.search(
+            r"\b(?:studying|degree|bachelor|master|college|"
+            r"computer science|information technology)\b",
+            candidate,
+            re.IGNORECASE,
+        )
+        if education_match:
+            education_name = candidate[education_match.start() :].split(".", 1)[0]
+            add("education_requirements", education_name, line)
+
+        language_match = re.search(
+            r"\b(?:English|French|German|Spanish|Romanian|Portuguese)\b[^.]*|"
+            r"\bfluent\b[^.]*",
+            candidate,
+            re.IGNORECASE,
+        )
+        if language_match:
+            language_name = re.search(
+                r"\b(English|French|German|Spanish|Romanian|Portuguese)\b",
+                language_match.group(0),
+                re.IGNORECASE,
+            )
+            add(
+                "language_requirements",
+                language_name.group(1) if language_name else language_match.group(0),
+                line,
+            )
+
+        experience_match = re.search(
+            r"\b(?:\d+\+?\s+years?|experience with|experience using|background in)\b",
+            candidate,
+            re.IGNORECASE,
+        )
+        if experience_match:
+            experience_name = candidate[experience_match.start() :].split(".", 1)[0]
+            add("experience_requirements", experience_name, line)
+
+        years_match = re.search(
+            r"\b(\d+\+?)\s+years?\b(?:\s+of\s+experience)?",
+            candidate,
+            re.IGNORECASE,
+        )
+        if years_match and re.search(
+            r"\b(?:required|must|bring|experience)\b", candidate, re.IGNORECASE
+        ):
+            add("experience_requirements", years_match.group(0), line)
+
+        if re.search(r"\b(?:not required|not needed|optional)\b", candidate, re.I):
+            continue
+
+    return JobRequirements(**extracted)
 
 
 class CompanyResearch(BaseModel):
@@ -608,5 +852,6 @@ __all__ = [
     "RequirementItem",
     "RequirementPriority",
     "find_duplicate_applications",
+    "extract_job_requirements",
     "generate_application_reference",
 ]

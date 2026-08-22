@@ -224,7 +224,7 @@ class WorkdayCollector(APICollector[list[RawRecord]]):
 
     @staticmethod
     def _description(item: RawRecord) -> str | None:
-        for key in ("description", "shortDescription", "jobDescription"):
+        for key in ("description", "jobDescription"):
             value = item.get(key)
             if isinstance(value, str) and value.strip():
                 return value.strip()
@@ -234,10 +234,30 @@ class WorkdayCollector(APICollector[list[RawRecord]]):
             lines = [
                 str(value).strip()
                 for value in bullet_fields
-                if isinstance(value, str) and value.strip()
+                if isinstance(value, str)
+                and value.strip()
+                and not re.fullmatch(r"[A-Za-z]+[-_]?\d+[\dA-Za-z-]*", value.strip())
             ]
-            if lines:
-                return "\n".join(lines)
+            substantive_labels = (
+                "responsibilities",
+                "requirements",
+                "qualifications",
+                "skills",
+                "duties",
+                "experience",
+            )
+            substantive_lines = [
+                line
+                for line in lines
+                if line.casefold().startswith(substantive_labels)
+                or len(line.split()) >= 6
+            ]
+            if substantive_lines:
+                return "\n".join(substantive_lines)
+
+        short_description = item.get("shortDescription")
+        if isinstance(short_description, str) and short_description.strip():
+            return short_description.strip()
 
         return None
 

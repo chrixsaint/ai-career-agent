@@ -29,6 +29,46 @@ def _posting(**overrides: object) -> dict[str, object]:
     return payload
 
 
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        (
+            {
+                "description": "Full responsibilities and qualifications.",
+                "jobDescription": "Secondary full description.",
+                "shortDescription": "Teaser only.",
+            },
+            "Full responsibilities and qualifications.",
+        ),
+        (
+            {
+                "jobDescription": "Detailed technical requirements.",
+                "shortDescription": "Teaser only.",
+            },
+            "Detailed technical requirements.",
+        ),
+        (
+            {
+                "bulletFields": ["Responsibilities: investigate incidents"],
+                "shortDescription": "Teaser only.",
+            },
+            "Responsibilities: investigate incidents",
+        ),
+        (
+            {
+                "bulletFields": ["R0123456"],
+                "shortDescription": "Teaser only.",
+            },
+            "Teaser only.",
+        ),
+    ],
+)
+def test_workday_description_prefers_substantive_sources(
+    payload: dict[str, object], expected: str
+) -> None:
+    assert WorkdayCollector._description(payload) == expected
+
+
 def _collector(*, client: httpx.AsyncClient) -> WorkdayCollector:
     return WorkdayCollector(
         client=client,

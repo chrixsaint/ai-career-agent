@@ -80,6 +80,15 @@ SAP_DETAIL_HTML = """
 </div>
 """
 
+SAP_SUBSTANTIVE_DETAIL_HTML = SAP_DETAIL_HTML.replace(
+    "<p>Build applied AI solutions for SAP.</p>",
+    (
+        "<p><strong>What you'll build</strong><br>"
+        "Support customers and investigate technical issues.</p>"
+        "<p>Requirements: troubleshooting, communication, and SQL.</p>"
+    ),
+)
+
 LACTALIS_SEARCH_HTML = """
 <table id="searchresults">
   <tr class="data-row">
@@ -181,6 +190,28 @@ async def test_successfactors_collector_fetch_returns_standardized_jobs() -> Non
     assert "Professional" in first.tags
 
     await client.aclose()
+
+
+def test_successfactors_description_preserves_substantive_job_content() -> None:
+    collector = _collector(
+        client=httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    status_code=200,
+                    text=SAP_SUBSTANTIVE_DETAIL_HTML,
+                )
+            )
+        )
+    )
+
+    description = collector._description(SAP_SUBSTANTIVE_DETAIL_HTML)
+
+    assert description is not None
+    assert description != "We help the world run better"
+    assert "Support customers" in description
+    assert "troubleshooting" in description
+    assert "communication" in description
+    assert "SQL" in description
 
 
 async def test_successfactors_collector_supports_company_specific_configuration() -> (

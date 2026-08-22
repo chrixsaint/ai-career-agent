@@ -227,6 +227,106 @@ async def _seed_source(
     return source
 
 
+@pytest.mark.anyio
+async def test_stale_description_refresh_policy_preserves_identity(
+    session: AsyncSession,
+) -> None:
+    from app.services.collection.orchestrator import (
+        _persist_job,
+        compute_fingerprint,
+    )
+
+    company = Company(name="Refresh Policy Company")
+    source = await _seed_source(
+        session,
+        name="refresh-policy-source",
+        source_type=SourceType.public_api,
+        collection_config=None,
+        base_url="https://example.com",
+    )
+    session.add(company)
+    await session.flush()
+
+    cases = [
+        (
+            None,
+            "Responsibilities include supporting customers and resolving incidents.",
+            True,
+        ),
+        (
+            "We help the world run better",
+            "Requirements include SQL and communication.",
+            True,
+        ),
+        (
+            "Responsibilities include supporting customers and resolving incidents.",
+            "New substantive description.",
+            False,
+        ),
+        (
+            "Existing substantive description with requirements and responsibilities.",
+            "Short",
+            False,
+        ),
+        (None, None, False),
+        ("Join our team", "Join our team", False),
+    ]
+
+    for index, (existing_description, incoming_description, should_update) in enumerate(
+        cases
+    ):
+        title = f"Refresh Policy Job {index}"
+        location = f"Location {index}"
+        fingerprint = compute_fingerprint(title, company.name, location)
+        existing = Job(
+            fingerprint=fingerprint,
+            title=title,
+            description=existing_description,
+            location=location,
+            job_url=f"https://example.com/jobs/{index}",
+            status=JobStatus.discovered,
+            company_id=company.id,
+            source_id=source.id,
+        )
+        session.add(existing)
+        await session.flush()
+        original_id = existing.id
+        original_url = existing.job_url
+
+        capture = _make_capture(index)
+        capture = capture.model_copy(
+            update={
+                "title": title,
+                "company_name": company.name,
+                "location": location,
+                "job_url": original_url,
+                "description": incoming_description,
+            }
+        )
+        changed = await _persist_job(
+            job=capture,
+            session=session,
+            company=company,
+            source=source,
+        )
+        refreshed = await session.get(Job, original_id)
+        assert refreshed is not None
+        assert changed is should_update
+        assert refreshed.id == original_id
+        assert refreshed.fingerprint == fingerprint
+        assert refreshed.job_url == original_url
+        assert refreshed.description == (
+            incoming_description if should_update else existing_description
+        )
+
+        count = await session.scalar(
+            sa.select(sa.func.count())
+            .select_from(Job)
+            .where(Job.fingerprint == fingerprint)
+        )
+        assert count == 1
+
+
 async def test_ingestion_allows_none_optional_ats_fields(session: AsyncSession) -> None:
     from app.services.collection.orchestrator import run_ingestion_pipeline
 

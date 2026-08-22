@@ -1,0 +1,1 @@
+Follow resume-&-cover-letter-tailoring.md as the governing instructions. Apply every instruction in it to the uploaded resume, cover letter, and company_role_context.md. Tailor both documents fully to the specific vacancy, using only verified candidate evidence and natural human language. Fill all remaining placeholders and return the completed artifacts.

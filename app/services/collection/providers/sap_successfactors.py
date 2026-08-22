@@ -53,8 +53,7 @@ _SCHEMA_DATE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _DESCRIPTION_PATTERN = re.compile(
-    r'itemprop="description"[^>]*>\s*<span class="jobdescription">'
-    r"(?P<value>.*?)</span>",
+    r'<span class="jobdescription">\s*(?P<value>.*?)\s*</span>\s*</span>',
     re.IGNORECASE | re.DOTALL,
 )
 _JOB_LOCATION_BLOCK_PATTERN = re.compile(

@@ -7,6 +7,7 @@ from app.services.assistance.profile import (
     CareerTrack,
     CertificationEntry,
     ContactInformation,
+    CredentialCategory,
     EducationEntry,
     EvidenceItem,
     EvidenceStrength,
@@ -28,9 +29,10 @@ def _build_evidence() -> list[EvidenceItem]:
         EvidenceItem(
             id="ev_edu_msc",
             claim=(
-                "Completed M.Sc. Biomedical Engineering with a focus on Smart "
-                "Biomaterials and Applications at National University of Science "
-                "and Technology POLITEHNICA Bucharest (October 2024-June 2026)."
+                "Completed M.Sc. in Biomedical Engineering (Smart Biomaterials "
+                "and Applications) at National University of Science and Technology "
+                "POLITEHNICA Bucharest (Faculty of Medical Engineering), "
+                "Bucharest, Romania, from October 2024 to June 2026."
             ),
             source_type=SourceType.CV,
             source_reference="biomedical_cv",
@@ -103,6 +105,25 @@ def _build_evidence() -> list[EvidenceItem]:
             ],
             strength=EvidenceStrength.STRONG,
             notes="ALX-specific software training evidence from the source CV.",
+        ),
+        EvidenceItem(
+            id="ev_cert_alx_software_engineering",
+            claim=(
+                "Completed the 12-month ALX Software Engineering Programme with a "
+                "Back-end specialization; completed 30 August 2024."
+            ),
+            source_type=SourceType.CERTIFICATION,
+            source_reference="ALX Software Engineering certificate",
+            verified=True,
+            allowed_career_tracks=[
+                CareerTrack.BACKEND_SOFTWARE_ENGINEERING,
+                CareerTrack.SOFTWARE_ENGINEERING,
+                CareerTrack.QA_TESTING,
+                CareerTrack.TECHNICAL_SUPPORT,
+                CareerTrack.GRADUATE_INTERNSHIP,
+            ],
+            strength=EvidenceStrength.STRONG,
+            notes="Certificate-specific programme completion evidence.",
         ),
         EvidenceItem(
             id="ev_exp_akim",
@@ -362,9 +383,11 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
         contact=ContactInformation(
             full_name="Christian Ochenehi Peter",
             email="christianochenehipeter@gmail.com",
+            phone="+40 732598205",
             city="Bucharest",
             country="Romania",
-            github_url="https://github.com/chrixsaint",
+            linkedin_url="https://www.linkedin.com/in/christianopeter/",
+            github_url="https://github.com/chrixsaint/",
         ),
         headline=(
             "Biomedical engineer and software-oriented problem solver with research, "
@@ -398,9 +421,12 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             EducationEntry(
                 institution=(
                     "National University of Science and Technology "
-                    "POLITEHNICA Bucharest"
+                    "POLITEHNICA Bucharest (Faculty of Medical Engineering)"
                 ),
-                degree="M.Sc.",
+                degree=(
+                    "M.Sc. in Biomedical Engineering "
+                    "(Smart Biomaterials and Applications)"
+                ),
                 field_of_study="Biomedical Engineering",
                 location="Bucharest, Romania",
                 start_date="2024-10",
@@ -451,7 +477,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
                     "National University of Science and Technology "
                     "POLITEHNICA Bucharest"
                 ),
-                title="Master's Researcher / Biomedical Engineering Researcher",
+                title="Graduate Researcher — Biomedical Engineering",
                 location="Bucharest, Romania",
                 start_date="2024-10",
                 end_date="2026-06",
@@ -505,10 +531,10 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             ),
             ExperienceEntry(
                 organization="ALX Africa",
-                title="Software Engineering Learner / Project-based Software Training",
+                title="ALX Software Engineering Programme — Back-end Specialization",
                 location="Remote / Project-based",
-                start_date="2023",
-                end_date=None,
+                start_date="Sep 2023",
+                end_date="Aug 2024",
                 employment_type="Training",
                 summary=(
                     "Completed project-based software engineering work covering "
@@ -559,12 +585,16 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
                     CareerTrack.TECHNICAL_SUPPORT,
                     CareerTrack.GRADUATE_INTERNSHIP,
                 ],
-                evidence_ids=["ev_exp_alx", "ev_skill_mysql"],
+                evidence_ids=[
+                    "ev_exp_alx",
+                    "ev_skill_mysql",
+                    "ev_cert_alx_software_engineering",
+                ],
                 source="ALX",
             ),
             ExperienceEntry(
                 organization="Akim Police Clinic",
-                title="Laboratory Operations / Clinical Specimen Handling",
+                title="Laboratory Assistant",
                 location="Akim, Ghana",
                 start_date=None,
                 end_date=None,
@@ -608,7 +638,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             ),
             ExperienceEntry(
                 organization="LUTH–Chevron Molecular Biology Laboratory",
-                title="Laboratory Technician / Molecular Biology Support",
+                title="Molecular Biology Laboratory Assistant",
                 location="Nigeria",
                 start_date=None,
                 end_date=None,
@@ -875,7 +905,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
                 name="MongoDB",
                 category=SkillCategory.DATABASE,
                 proficiency=SkillProficiency.WORKING_KNOWLEDGE,
-                evidence_ids=["ev_exp_alx"],
+                evidence_ids=[""],
                 career_tracks=[
                     CareerTrack.BACKEND_SOFTWARE_ENGINEERING,
                     CareerTrack.SOFTWARE_ENGINEERING,
@@ -1269,6 +1299,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
         certifications=[
             CertificationEntry(
                 name="Health, Safety & Environment (HSE Levels 1 & 2)",
+                category=CredentialCategory.SAFETY_TRAINING,
                 issuer="DEK Global Consulting",
                 issue_date="2022",
                 expiry_date=None,
@@ -1287,6 +1318,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             ),
             CertificationEntry(
                 name="Soft Skills Training",
+                category=CredentialCategory.PROFESSIONAL_TRAINING,
                 issuer="WAVE Academy / Releaf Africa",
                 issue_date="2022",
                 expiry_date=None,
@@ -1303,6 +1335,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             ),
             CertificationEntry(
                 name="Project Management (PMP)",
+                category=CredentialCategory.PROFESSIONAL_TRAINING,
                 issuer=(
                     "Source wording retained; formal credential status requires "
                     "confirmation"
@@ -1323,6 +1356,7 @@ def build_master_candidate_profile() -> MasterCandidateProfile:
             ),
             CertificationEntry(
                 name="Human Resource Management (HRM)",
+                category=CredentialCategory.PROFESSIONAL_TRAINING,
                 issuer=(
                     "Source wording retained; formal credential status requires "
                     "confirmation"
