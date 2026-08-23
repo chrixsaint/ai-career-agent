@@ -18,3 +18,6 @@ generated/
 
 #applied jobs for reference
 Application-storage/
+
+#Add job description to this file to generate pdf and docx files
+Job-description-inputs/
