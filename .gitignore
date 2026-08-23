@@ -15,3 +15,6 @@ __pycache__/
 .vscode/
 # Generated application artifacts
 generated/
+
+#applied jobs for reference
+Application-storage/
