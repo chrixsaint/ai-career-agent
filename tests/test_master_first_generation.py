@@ -8,6 +8,7 @@ import pytest
 from docx import Document
 
 from app.cli import assistance as assistance_cli
+from app.services.assistance import master_application_generation as generation
 from app.services.assistance.document_generator import DocumentGenerator
 from app.services.assistance.job_analysis import (
     JobRequirements,
@@ -16,11 +17,13 @@ from app.services.assistance.job_analysis import (
     RequirementPriority,
 )
 from app.services.assistance.master_application_generation import (
-    MasterFirstGenerationError,
     extract_vacancy_context,
     generate_master_first_documents,
 )
-from app.services.assistance.master_registry import approved_master_registry
+from app.services.assistance.master_registry import (
+    ApprovedMasterDomain,
+    approved_master_registry,
+)
 from app.services.assistance.output_safety import UnsafeOutputRootError
 from app.services.assistance.pdf_finalization import PdfFinalizer
 
@@ -178,8 +181,7 @@ def test_company_role_context_sidecar_is_written_with_available_fields(
     assert "Location: Sofia, Bulgaria" in contents
     assert "Vacancy URL: https://example.test/job" in contents
     assert (
-        f"Application Date: {datetime.now(timezone.utc).date().isoformat()}"
-        in contents
+        f"Application Date: {datetime.now(timezone.utc).date().isoformat()}" in contents
     )
     assert "Verified company description: Unavailable at this stage." in contents
     assert "Build backend APIs and data systems for AI products." in contents
@@ -336,14 +338,17 @@ def test_company_role_context_applies_vacancy_context_cleanup(
     assert "## Quick links" not in contents
 
 
-def test_hard_stop_does_not_fall_back_to_legacy_generation(tmp_path: Path) -> None:
+def test_fallback_transferable_uses_closest_software_master(tmp_path: Path) -> None:
     job = _backend_job().model_copy(
         update={
-            "job_title": "Commercial Pilot",
+            "job_title": "Junior SWE",
             "requirements": JobRequirements(
                 responsibilities=[
                     RequirementItem(
-                        name="Operate aircraft",
+                        name=(
+                            "Build features, review code, and maintain cloud "
+                            "infrastructure"
+                        ),
                         priority=RequirementPriority.REQUIRED,
                     )
                 ]
@@ -351,9 +356,110 @@ def test_hard_stop_does_not_fall_back_to_legacy_generation(tmp_path: Path) -> No
         }
     )
 
-    with pytest.raises(MasterFirstGenerationError):
-        generate_master_first_documents(job, output_root=tmp_path)
-    assert not list(tmp_path.rglob("*.docx"))
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert (
+        result["classification"].classification_status.value == "FALLBACK_TRANSFERABLE"
+    )
+    assert (
+        result["generation_classification"].selected_domain
+        == ApprovedMasterDomain.SOFTWARE_ENGINEERING
+    )
+    assert result["resume"].output_path.is_file()
+    assert result["cover_letter_pdf"].is_file()
+
+
+def test_fallback_transferable_uses_closest_support_master(tmp_path: Path) -> None:
+    job = _backend_job().model_copy(
+        update={
+            "job_title": "Technical Support Specialist",
+            "requirements": JobRequirements(
+                responsibilities=[
+                    RequirementItem(
+                        name="Handle customer cases and resolve application problems",
+                        priority=RequirementPriority.REQUIRED,
+                    )
+                ]
+            ),
+        }
+    )
+
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert (
+        result["classification"].classification_status.value == "FALLBACK_TRANSFERABLE"
+    )
+    assert (
+        result["generation_classification"].selected_domain
+        == ApprovedMasterDomain.TECHNICAL_SUPPORT_CUSTOMER_SUCCESS
+    )
+    assert result["resume_pdf"].is_file()
+
+
+def test_no_safe_domain_match_uses_closest_operations_master(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(generation, "_verified_evidence", lambda: {})
+    job = _backend_job().model_copy(
+        update={
+            "job_title": "Operations Coordinator",
+            "requirements": JobRequirements(
+                responsibilities=[
+                    RequirementItem(
+                        name="Coordinate operational workflows and reporting",
+                        priority=RequirementPriority.REQUIRED,
+                    )
+                ]
+            ),
+        }
+    )
+
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert (
+        result["classification"].classification_status.value == "NO_SAFE_DOMAIN_MATCH"
+    )
+    assert (
+        result["generation_classification"].selected_domain
+        == ApprovedMasterDomain.OPERATIONS_LOGISTICS_ADMINISTRATIVE_TECHNICAL
+    )
+    assert result["cover_letter"].output_path.is_file()
+
+
+def test_missing_mandatory_qualification_does_not_block_generation(
+    tmp_path: Path,
+) -> None:
+    job = _backend_job().model_copy(
+        update={
+            "requirements": JobRequirements(
+                responsibilities=[
+                    RequirementItem(
+                        name="Develop backend services and REST APIs",
+                        priority=RequirementPriority.REQUIRED,
+                    )
+                ],
+                missing_mandatory_qualifications=[
+                    RequirementItem(
+                        name="Professional license",
+                        priority=RequirementPriority.REQUIRED,
+                    )
+                ],
+            )
+        }
+    )
+
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert (
+        result["classification"].classification_status.value
+        == "MANDATORY_QUALIFICATION_MISSING"
+    )
+    assert (
+        result["generation_classification"].selected_domain
+        == ApprovedMasterDomain.SOFTWARE_ENGINEERING
+    )
+    assert result["resume_pdf"].is_file()
 
 
 def test_standards_output_root_is_rejected() -> None:

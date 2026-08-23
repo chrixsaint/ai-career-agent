@@ -277,6 +277,43 @@ def test_partial_run_placeholder_mutation_preserves_run_formatting(
     assert result.status == MutationResultStatus.MUTATION_SUCCESS
 
 
+def test_split_placeholder_restoration_ignores_matching_locked_text(
+    tmp_path: Path,
+) -> None:
+    snapshot = load_approved_master(
+        ApprovedMasterDomain.SOFTWARE_ENGINEERING,
+        MasterDocumentType.COVER_LETTER,
+        repo_root=REPO_ROOT,
+    )
+    document = Document(snapshot.source_path)
+    placeholder_paragraph = document.paragraphs[1]
+    original = placeholder_paragraph.runs[0].text
+    split = original.index("TITLE")
+    placeholder_paragraph.runs[0].text = original[:split]
+    continuation = placeholder_paragraph.add_run(original[split:])
+    continuation.italic = True
+    document.paragraphs[4].add_run(" Validated Vacancy Title")
+    source = tmp_path / "master_cover_letter.docx"
+    document.save(source)
+    synthetic = snapshot_document(
+        document=Document(source),
+        domain=snapshot.domain,
+        document_type=snapshot.document_type,
+        source_path=source,
+        master_version=snapshot.master_version,
+    )
+
+    result = mutate_master(
+        synthetic,
+        _plan(synthetic, _replacements(synthetic)),
+        tmp_path / "mutated.docx",
+    )
+
+    assert result.status == MutationResultStatus.MUTATION_SUCCESS
+    output = Document(result.output_path)
+    assert "Validated Vacancy Title" in output.paragraphs[4].text
+
+
 def test_phase3_does_not_import_document_generator_or_renderers() -> None:
     source = (
         Path(__file__).resolve().parents[1]

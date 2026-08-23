@@ -24,6 +24,96 @@ class JobInputError(ValueError):
     """Raised when an external job input cannot be normalized safely."""
 
 
+_GENERIC_LANDING_PAGE_TITLES = frozenset(
+    {
+        "careers",
+        "jobs",
+        "open positions",
+        "current openings",
+        "job openings",
+        "join us",
+        "join our team",
+        "we're hiring",
+        "were hiring",
+        "vacancies",
+        "work with us",
+    }
+)
+_JOB_TITLE_HEADING_RE = re.compile(
+    r"\b(?:developer|engineer|manager|designer|analyst|specialist|coordinator|"
+    r"lead|architect|consultant|intern|director|officer|administrator|"
+    r"representative|scientist|assistant|technician|associate)\b",
+    re.IGNORECASE,
+)
+_COMPANY_TEMPLATE_PATTERNS: tuple[str, ...] = (
+    r"\bjoin our team at ([A-Z][\w&.,'\u2019-]*(?:\s+[A-Z][\w&.,'\u2019-]*){0,3}) as\b",
+    r"\u00a9\s*\d{4}\s+([A-Z][\w&.,'\u2019-]*(?:\s+[A-Z][\w&.,'\u2019-]*){0,3}?)\.?"
+    r"\s*All rights reserved",
+)
+
+
+def _looks_like_generic_landing_page_title(text: str) -> bool:
+    normalized = " ".join(text.strip().lower().split()).rstrip("!.:")
+    return normalized in _GENERIC_LANDING_PAGE_TITLES
+
+
+def _sections_from_flat_parts(
+    parts: list[str],
+    heading_boundaries: list[tuple[int, str]],
+) -> list[tuple[str, list[str]]]:
+    """Split the flat visible-text stream into (heading, body) sections.
+
+    Unlike the Markdown structure blocks, this includes visible text carried
+    by non-paragraph markup (for example `<div>`/`<span>` tag content), which
+    many component-based career pages use for tech-stack tags and bullets.
+    """
+    sections: list[tuple[str, list[str]]] = []
+    for position, (start_index, heading_text) in enumerate(heading_boundaries):
+        end_index = (
+            heading_boundaries[position + 1][0]
+            if position + 1 < len(heading_boundaries)
+            else len(parts)
+        )
+        sections.append((heading_text, parts[start_index:end_index]))
+    return sections
+
+
+def _detect_embedded_job_listing(
+    parts: list[str],
+    heading_boundaries: list[tuple[int, str]],
+    page_title: str,
+) -> tuple[str, str] | None:
+    """Find a job listing embedded in a generic careers/jobs landing page."""
+    if not _looks_like_generic_landing_page_title(page_title):
+        return None
+    sections = _sections_from_flat_parts(parts, heading_boundaries)
+    for index, (heading, body) in enumerate(sections):
+        if heading == page_title or not _JOB_TITLE_HEADING_RE.search(heading):
+            continue
+        collected: list[str] = list(body)
+        for next_heading, next_body in sections[index + 1 :]:
+            if _JOB_TITLE_HEADING_RE.search(next_heading):
+                break
+            collected.append(next_heading)
+            collected.extend(next_body)
+        body_text = " ".join(collected).strip()
+        if len(body_text.split()) < 15:
+            continue
+        return heading, "\n".join([heading, *collected]).strip()
+    return None
+
+
+def _infer_company_from_generic_patterns(text: str) -> str | None:
+    """Infer an employer name from common, company-agnostic template phrasing."""
+    for pattern in _COMPANY_TEMPLATE_PATTERNS:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            candidate = match.group(1).strip(" .,'\u2019")
+            if candidate:
+                return candidate
+    return None
+
+
 class _VisibleTextParser(HTMLParser):
     """Collect visible text and preserve available heading/list structure."""
 
@@ -42,6 +132,7 @@ class _VisibleTextParser(HTMLParser):
         self.heading_parts: list[str] = []
         self.company_parts: list[str] = []
         self.structure_blocks: list[str] = []
+        self.heading_boundaries: list[tuple[int, str]] = []
         self._ignored_depth = 0
         self._title_depth = 0
         self._heading_depth = 0
@@ -64,6 +155,7 @@ class _VisibleTextParser(HTMLParser):
             heading_text = self._join_visible_text(self._current_heading)
             if heading_text:
                 self.structure_blocks.append(f"## {heading_text}")
+                self.heading_boundaries.append((len(self.parts), heading_text))
             self._current_heading.clear()
         elif block_type == "paragraph":
             paragraph_text = self._join_visible_text(self._current_paragraph)
@@ -444,6 +536,13 @@ class JobInputResolver:
         title = job_title or (parser.heading_parts[0] if parser.heading_parts else "")
         if not title and parser.title_parts:
             title = parser.title_parts[0]
+        embedded_listing = (
+            _detect_embedded_job_listing(parser.parts, parser.heading_boundaries, title)
+            if job_title is None
+            else None
+        )
+        if embedded_listing is not None:
+            title = embedded_listing[0]
         if not description or not title:
             raise JobInputError(
                 "Could not reliably extract a job title and description from the URL. "
@@ -453,7 +552,12 @@ class JobInputResolver:
             snapshot = database_snapshot
         else:
             extracted_company = (
-                parser.company_parts[0] if parser.company_parts else "External Company"
+                parser.company_parts[0]
+                if parser.company_parts
+                else (
+                    _infer_company_from_generic_patterns(description)
+                    or "External Company"
+                )
             )
             snapshot = self.from_description_text(
                 description,
@@ -462,6 +566,12 @@ class JobInputResolver:
                 company=company or extracted_company,
                 job_title=title,
             )
+            if embedded_listing is not None:
+                snapshot = snapshot.model_copy(
+                    update={
+                        "requirements": extract_job_requirements(embedded_listing[1])
+                    }
+                )
         object.__setattr__(
             snapshot,
             "_structured_vacancy_markdown",

@@ -117,6 +117,55 @@ def test_url_resolves_snapshot_and_extracts_requirements(
     assert snapshot.requirements.responsibilities
 
 
+def test_url_extracts_embedded_job_listing_from_generic_careers_page() -> None:
+    response = httpx.Response(
+        200,
+        headers={"content-type": "text/html"},
+        text=(
+            "<html><body>"
+            "<h1>Jobs</h1>"
+            "<p>We are currently hiring for the following positions:</p>"
+            "<h2>Backend Engineer</h2>"
+            "<p>Join our team at Acme Corp as a Backend Engineer.</p>"
+            "<p>Your responsibilities will include developing new features, "
+            "conducting code reviews for other developers, maintaining the "
+            "platform and cloud infrastructure, debugging and fixing "
+            "issues.</p>"
+            "<p>Our tech stack includes Django, TypeScript, React, and "
+            "AWS.</p>"
+            "<p>&#169; 2026 Acme Corp Oy. All rights reserved.</p>"
+            "</body></html>"
+        ),
+        request=httpx.Request("GET", "https://example.com/careers"),
+    )
+
+    class FakeSession:
+        async def scalar(self, statement: object) -> None:
+            return None
+
+    class FakeClient:
+        async def get(self, *args: object, **kwargs: object) -> httpx.Response:
+            return response
+
+    snapshot = asyncio.run(
+        JobInputResolver().from_url(
+            "https://example.com/careers",
+            session=FakeSession(),  # type: ignore[arg-type]
+            client=FakeClient(),  # type: ignore[arg-type]
+        )
+    )
+
+    assert snapshot.job_title == "Backend Engineer"
+    assert snapshot.company == "Acme Corp"
+    assert any(
+        "developing new features" in item.name.lower()
+        for item in snapshot.requirements.responsibilities
+    )
+    assert any(item.name == "Django" for item in snapshot.requirements.technologies)
+    assert any(item.name == "TypeScript" for item in snapshot.requirements.technologies)
+    assert any(item.name == "React" for item in snapshot.requirements.technologies)
+
+
 def test_url_extracts_company_from_self_identifying_employer_link() -> None:
     response = httpx.Response(
         200,

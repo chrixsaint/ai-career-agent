@@ -227,7 +227,9 @@ def validate_final_document(
             )
         try:
             restored = snapshot_mutated_document(
-                snapshot, docx_path, mutation.replacements
+                snapshot,
+                docx_path,
+                mutation.validation_original_runs,
             )
             locked_valid = restored.locked_content_hash == snapshot.locked_content_hash
             structure_valid = locked_valid

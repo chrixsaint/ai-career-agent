@@ -169,6 +169,10 @@ _JOB_TECHNOLOGIES: tuple[tuple[str, str], ...] = (
     ("Go", r"\bGo\b(?=\s+(?:or|and|language|programming))"),
     ("AWS", r"\bAWS\b"),
     ("Azure", r"\bAzure\b"),
+    ("Django", r"\bDjango\b"),
+    ("TypeScript", r"\bTypeScript\b"),
+    ("React", r"\bReact(?:\.js|JS)?\b"),
+    ("Next.js", r"\bNext(?:\.js|JS)\b"),
     ("microservices", r"\bmicroservices?\b"),
     ("cloud-native development", r"\bcloud[- ]native\b"),
     ("distributed systems", r"\bdistributed systems?\b"),
@@ -223,9 +227,16 @@ _DOMAIN_CONTEXT_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 _RESPONSIBILITY_VERBS = re.compile(
-    r"\b(?:build|built|design|designed|develop|developed|implement|implemented|"
-    r"maintain|maintained|enable|report|solve|analyze|analyse|support|improve|"
-    r"influence|mentor|lead|deliver|create|operate|coordinate)\b",
+    r"\b(?:build|built|building|design|designed|designing|develop|developed|"
+    r"developing|implement|implemented|implementing|maintain|maintained|"
+    r"maintaining|enable|enabled|enabling|report|reported|reporting|solve|"
+    r"solved|solving|analyze|analyzed|analyzing|analyse|analysed|analysing|"
+    r"support|supported|supporting|improve|improved|improving|influence|"
+    r"influenced|influencing|mentor|mentored|mentoring|lead|led|leading|"
+    r"deliver|delivered|delivering|create|created|creating|operate|operated|"
+    r"operating|coordinate|coordinated|coordinating|conduct|conducted|"
+    r"conducting|debug|debugged|debugging|fix|fixed|fixing|review|reviewed|"
+    r"reviewing|manage|managed|managing)\b",
     re.IGNORECASE,
 )
 

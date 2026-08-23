@@ -179,26 +179,28 @@ def test_all_approved_domains_use_one_governed_pipeline(
     assert result["cover_letter_pdf"].is_file()
 
 
-def test_fallback_transferable_stops_without_documents(tmp_path: Path) -> None:
+def test_fallback_transferable_generates_with_closest_master(tmp_path: Path) -> None:
     job = _job(
         "fallback",
         "Graduate Trainee",
         responsibilities=("Participate in a vague rotational development program",),
     )
 
-    with pytest.raises(MasterFirstGenerationError, match="FALLBACK_TRANSFERABLE"):
-        generate_master_first_documents(job, output_root=tmp_path)
-    assert not list(tmp_path.rglob("*.docx"))
-    assert not list(tmp_path.rglob("*.pdf"))
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert (
+        result["classification"].classification_status.value == "FALLBACK_TRANSFERABLE"
+    )
+    assert result["resume"].output_path.is_file()
+    assert result["cover_letter_pdf"].is_file()
 
 
-def test_title_only_health_data_role_does_not_select_healthtech(tmp_path: Path) -> None:
+def test_title_only_health_data_role_remains_a_technical_input_error(
+    tmp_path: Path,
+) -> None:
     job = _job("title-only", "Senior Health Data Engineer")
 
-    with pytest.raises(
-        MasterFirstGenerationError,
-        match="(?:NO_SAFE_DOMAIN_MATCH|FALLBACK_TRANSFERABLE)",
-    ):
+    with pytest.raises(MasterFirstGenerationError, match="usable vacancy information"):
         generate_master_first_documents(job, output_root=tmp_path)
     assert not list(tmp_path.rglob("*.docx"))
     assert not list(tmp_path.rglob("*.pdf"))

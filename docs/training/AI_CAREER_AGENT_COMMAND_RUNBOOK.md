@@ -1345,8 +1345,15 @@ Health probe for running server.
 rm -rf generated
 
 uv run python -m app.cli.assistance \
-  --url "https://wd1.myworkdaysite.com/recruiting/ssctech/SSCTechnologies/job/Bucharest-Romania/QA-Accessibility-Engineer---PA26Q3QAJH97_R45370?source=LinkedIn"
+  --url "https://loomino.io/careers/?utm_source=www.jobly.fi"
 ```
+
+```bash
+uv run python -m app.cli.assistance \
+  --url "https://loomino.io/careers/?utm_source=www.jobly.fi" \
+  --diagnose-classification
+```
+
 
 ## Generate pdf from job description job-description-standard.md file
 ```bash
@@ -1354,8 +1361,8 @@ rm -rf generated
 
 uv run python -m app.cli.assistance \
   --description-file input/job-description-standard.md \
-  --company "Webbing" \
-  --job-title "Junior Technical Support Specialist"
+  --company "Loomino" \
+  --job-title "Software Developer"
 
 ```
 
@@ -1363,7 +1370,7 @@ uv run python -m app.cli.assistance \
 ```bash
 PYTHONPATH=. uv run python -m app.cli.refresh
 ```
-## Generate only PDF after editing docx files 
+## Generate only PDF after editing docx files
 ```bash
 libreoffice --headless --convert-to pdf \
   --outdir generated/generated/applications/classified-input-17b6a5e502f648e4 \

@@ -84,6 +84,9 @@ def _requirements(job: JobSnapshot) -> VacancyClassificationInput:
                 *requirements.certifications,
             ]
         ),
+        missing_mandatory_qualifications=names(
+            requirements.missing_mandatory_qualifications
+        ),
     )
 
 
@@ -182,6 +185,30 @@ def diagnose_master_first_classification(
 
 
 _MARKDOWN_HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$")
+_GENERATION_DOMAIN_SIGNALS: dict[ApprovedMasterDomain, tuple[str, ...]] = {
+    ApprovedMasterDomain.SOFTWARE_ENGINEERING: (
+        r"\b(?:software|backend|frontend|full[ -]?stack|api|application)\b",
+        r"\b(?:code|debug|refactor|platform|cloud|infrastructure)\b",
+        r"\b(?:django|fastapi|react|node(?:\.js)?|typescript|javascript)\b",
+    ),
+    ApprovedMasterDomain.BIOMEDICAL_SCIENTIFIC_RESEARCH: (
+        r"\b(?:research|laboratory|experiment|scientific|biomedical)\b",
+        r"\b(?:biomaterial|scaffold|spectroscopy|microscopy|protocol)\b",
+    ),
+    ApprovedMasterDomain.HEALTHCARE_TECHNOLOGY: (
+        r"\b(?:healthcare|clinical|patient|medical|interoperability)\b",
+        r"\b(?:health data|health information|medical data)\b",
+    ),
+    ApprovedMasterDomain.TECHNICAL_SUPPORT_CUSTOMER_SUCCESS: (
+        r"\b(?:technical support|troubleshoot|ticket|incident|escalat)\w*\b",
+        r"\b(?:support request|issue diagnosis|customer support)\b",
+    ),
+    ApprovedMasterDomain.OPERATIONS_LOGISTICS_ADMINISTRATIVE_TECHNICAL: (
+        r"\b(?:operations?|workflow|process|administrative|logistics)\b",
+        r"\b(?:record|procedure|coordination|reporting|quality control)\b",
+    ),
+}
+_GENERATION_DOMAIN_TIEBREAK = tuple(ApprovedMasterDomain)
 _VACANCY_FOOTER_HEADINGS = {
     "quick links",
     "site information",
@@ -265,6 +292,77 @@ def extract_vacancy_context(
             end = index
             break
     return "\n".join(lines[start:end]).strip()
+
+
+def _vacancy_generation_text(vacancy: VacancyClassificationInput) -> str:
+    return " ".join(
+        (
+            vacancy.title,
+            *vacancy.responsibilities,
+            *vacancy.technical_requirements,
+            *vacancy.workflows,
+            *vacancy.domain_context,
+            *vacancy.deliverables,
+        )
+    ).strip()
+
+
+def resolve_generation_domain(
+    classification: ClassificationResult,
+    vacancy: VacancyClassificationInput,
+) -> ClassificationResult:
+    """Select a master domain from vacancy facts when diagnosis is uncertain."""
+    if classification.selected_domain is not None:
+        return classification
+
+    vacancy_text = _vacancy_generation_text(vacancy)
+    function_text = " ".join(
+        (
+            *vacancy.responsibilities,
+            *vacancy.technical_requirements,
+            *vacancy.workflows,
+            *vacancy.domain_context,
+            *vacancy.deliverables,
+        )
+    ).strip()
+    if not vacancy_text or not function_text:
+        raise MasterFirstGenerationError(
+            "Generation requires usable vacancy information for master selection"
+        )
+
+    scores = {
+        domain: (
+            2
+            * sum(
+                bool(re.search(pattern, vacancy.title, re.IGNORECASE))
+                for pattern in signals
+            )
+            + sum(
+                bool(re.search(pattern, function_text, re.IGNORECASE))
+                for pattern in signals
+            )
+        )
+        for domain, signals in _GENERATION_DOMAIN_SIGNALS.items()
+    }
+    domain = max(
+        _GENERATION_DOMAIN_TIEBREAK,
+        key=lambda item: (scores[item], -_GENERATION_DOMAIN_TIEBREAK.index(item)),
+    )
+    if not any(scores.values()):
+        domain = ApprovedMasterDomain.OPERATIONS_LOGISTICS_ADMINISTRATIVE_TECHNICAL
+
+    return classification.model_copy(
+        update={
+            "selected_domain": domain,
+            "classification_status": ClassificationStatus.DOMAIN_SELECTED,
+            "fallback_required": False,
+            "hard_stop_reason": None,
+            "classification_explanation": (
+                f"Generation selected {domain.value} from vacancy information "
+                f"after diagnostic status {classification.classification_status.value}."
+            ),
+        }
+    )
 
 
 def _replacements(
@@ -405,15 +503,14 @@ def generate_master_first_documents(
     unresolved/unknown placeholders, DOCX/PDF content mismatch, structural or
     identity mismatches) still raise, exactly as before.
     """
-    classification = classify_vacancy(
+    diagnostic_classification = classify_vacancy(
         _requirements(job_snapshot),
         _verified_evidence(),
     )
-    if classification.classification_status != ClassificationStatus.DOMAIN_SELECTED:
-        raise MasterFirstGenerationError(
-            "Generation stopped at classification: "
-            f"{classification.classification_status.value}"
-        )
+    classification = resolve_generation_domain(
+        diagnostic_classification,
+        _requirements(job_snapshot),
+    )
     domain = classification.selected_domain
     if domain is None:
         raise MasterFirstGenerationError("Classification selected no approved domain")
@@ -422,7 +519,10 @@ def generate_master_first_documents(
     application_id = f"classified-{job_snapshot.id}"
     application_dir = safe_root / "generated" / "applications" / application_id
     application_dir.mkdir(parents=True, exist_ok=True)
-    results: dict[str, object] = {"classification": classification}
+    results: dict[str, object] = {
+        "classification": diagnostic_classification,
+        "generation_classification": classification,
+    }
     snapshots: dict[MasterDocumentType, MasterSnapshot] = {}
     document_plan = (
         (MasterDocumentType.RESUME, "resume.docx", "resume", "resume_pdf"),

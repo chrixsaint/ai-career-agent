@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import shutil
 import tempfile
-from collections.abc import Mapping
 from enum import Enum
 from pathlib import Path
 
@@ -127,6 +126,9 @@ class MutationResult(BaseModel):
     evidence_references: tuple[str, ...] = ()
     mutation_policy_version: str
     replacements: dict[str, str] = {}
+    validation_original_runs: tuple[
+        tuple[str, int, int, int, tuple[str, ...]], ...
+    ] = ()
 
 
 _BLOCKED_UNSUPPORTED_CLAIMS = (
@@ -209,11 +211,49 @@ def _validate_replacement_value(
         )
 
 
+def _iter_document_paragraphs(
+    document: Document,
+) -> list[tuple[str, int, object]]:
+    paragraphs: list[tuple[str, int, object]] = [
+        ("body", index, paragraph)
+        for index, paragraph in enumerate(document.paragraphs)
+    ]
+    for table_index, table in enumerate(document.tables):
+        for cell_index, cell in enumerate(table._cells):
+            paragraphs.extend(
+                (
+                    f"table:{table_index}:cell:{cell_index}",
+                    paragraph_index,
+                    paragraph,
+                )
+                for paragraph_index, paragraph in enumerate(cell.paragraphs)
+            )
+    for section_index, section in enumerate(document.sections):
+        for kind, container in (("header", section.header), ("footer", section.footer)):
+            paragraphs.extend(
+                (f"{kind}:{section_index}", index, paragraph)
+                for index, paragraph in enumerate(container.paragraphs)
+            )
+    return paragraphs
+
+
+def _paragraph_for_scope(document: Document, scope: str, index: int) -> object:
+    for candidate_scope, candidate_index, paragraph in _iter_document_paragraphs(
+        document
+    ):
+        if candidate_scope == scope and candidate_index == index:
+            return paragraph
+    raise MasterMutationError(
+        MutationErrorCode.PLACEHOLDER_NOT_IN_MASTER,
+        f"Placeholder scope is unavailable: {scope}[{index}]",
+    )
+
+
 def _placeholder_occurrences(
     document: Document, raw_tokens: tuple[str, ...]
-) -> list[tuple[int, int, int, str, int]]:
-    occurrences: list[tuple[int, int, int, str, int]] = []
-    for paragraph_index, paragraph in enumerate(document.paragraphs):
+) -> list[tuple[str, int, int, int, str, int]]:
+    occurrences: list[tuple[str, int, int, int, str, int]] = []
+    for scope, paragraph_index, paragraph in _iter_document_paragraphs(document):
         joined = "".join(run.text for run in paragraph.runs)
         for target in raw_tokens:
             start = 0
@@ -234,7 +274,7 @@ def _placeholder_occurrences(
                     cursor = next_cursor
                 if run_start is not None and run_end is not None:
                     occurrences.append(
-                        (paragraph_index, run_start, run_end, target, found)
+                        (scope, paragraph_index, run_start, run_end, target, found)
                     )
                 start = found + len(target)
     return occurrences
@@ -244,11 +284,10 @@ def _replace_occurrence(
     document: Document,
     name: str,
     replacement: str,
-    occurrence: tuple[int, int, int, str, int],
+    occurrence: tuple[str, int, int, int, str, int],
 ) -> None:
-    paragraph_index, run_start, run_end, _target, target_start = occurrence
-    paragraph = document.paragraphs[paragraph_index]
-    target = occurrence[3]
+    scope, paragraph_index, run_start, run_end, target, target_start = occurrence
+    paragraph = _paragraph_for_scope(document, scope, paragraph_index)
     joined = "".join(run.text for run in paragraph.runs)
     if target_start < 0 or target_start + len(target) > len(joined):
         raise MasterMutationError(
@@ -267,11 +306,11 @@ def _replace_occurrence(
 
 def _restore_placeholder_tokens(
     path: Path,
-    original_runs: tuple[tuple[int, int, int, tuple[str, ...]], ...],
+    original_runs: tuple[tuple[str, int, int, int, tuple[str, ...]], ...],
 ) -> None:
     document = Document(path)
-    for paragraph_index, run_start, _run_end, texts in original_runs:
-        paragraph = document.paragraphs[paragraph_index]
+    for scope, paragraph_index, run_start, _run_end, texts in original_runs:
+        paragraph = _paragraph_for_scope(document, scope, paragraph_index)
         for offset, text in enumerate(texts):
             paragraph.runs[run_start + offset].text = text
     document.save(path)
@@ -355,6 +394,8 @@ def mutate_master(
         working_path = Path(temp_dir) / output_path.name
         shutil.copy2(snapshot.source_path, working_path)
         document = Document(working_path)
+        original_document = Document(working_path)
+        original_runs: list[tuple[str, int, int, int, tuple[str, ...]]] = []
         for name in replacements:
             raw_tokens = tuple(
                 dict.fromkeys(
@@ -368,10 +409,30 @@ def mutate_master(
                     f"[{name}] was not found in the working copy",
                 )
             for occurrence in reversed(occurrences):
+                scope, paragraph_index, run_start, run_end, _target, _start = occurrence
+                original_paragraph = _paragraph_for_scope(
+                    original_document,
+                    scope,
+                    paragraph_index,
+                )
+                original_runs.append(
+                    (
+                        scope,
+                        paragraph_index,
+                        run_start,
+                        run_end,
+                        tuple(
+                            run.text
+                            for run in original_paragraph.runs[run_start : run_end + 1]
+                        ),
+                    )
+                )
                 _replace_occurrence(document, name, replacements[name], occurrence)
         document.save(working_path)
         restored_snapshot = snapshot_mutated_document(
-            snapshot, working_path, replacements
+            snapshot,
+            working_path,
+            tuple(original_runs),
         )
         comparison = compare_locked_content(snapshot, restored_snapshot)
         if comparison.status == LockedContentComparisonStatus.LOCKED_CONTENT_CHANGED:
@@ -403,13 +464,14 @@ def mutate_master(
         evidence_references=plan.policy.evidence_references,
         mutation_policy_version=plan.policy.version,
         replacements=replacements,
+        validation_original_runs=tuple(original_runs),
     )
 
 
 def snapshot_mutated_document(
     snapshot: MasterSnapshot,
     output_path: Path,
-    replacements: Mapping[str, str],
+    original_runs: tuple[tuple[str, int, int, int, tuple[str, ...]], ...],
 ) -> MasterSnapshot:
     """Snapshot a mutated copy after restoring its approved placeholder tokens."""
     if not output_path.is_file():
@@ -417,14 +479,17 @@ def snapshot_mutated_document(
             MutationErrorCode.MUTATION_FAILED,
             "Mutated document does not exist",
         )
-    return snapshot_document(
-        document=Document(output_path),
-        domain=snapshot.domain,
-        document_type=snapshot.document_type,
-        source_path=output_path,
-        master_version=snapshot.master_version,
-        replacement_values=replacements,
-    )
+    with tempfile.TemporaryDirectory(prefix="master-validation-") as temp_dir:
+        validation_path = Path(temp_dir) / output_path.name
+        shutil.copy2(output_path, validation_path)
+        _restore_placeholder_tokens(validation_path, original_runs)
+        return snapshot_document(
+            document=Document(validation_path),
+            domain=snapshot.domain,
+            document_type=snapshot.document_type,
+            source_path=validation_path,
+            master_version=snapshot.master_version,
+        )
 
 
 __all__ = [
