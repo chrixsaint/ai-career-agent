@@ -307,9 +307,15 @@ def _vacancy_generation_text(vacancy: VacancyClassificationInput) -> str:
     ).strip()
 
 
+def _has_substantive_description(job_snapshot: JobSnapshot) -> bool:
+    return len(job_snapshot.original_description.split()) >= 12
+
+
 def resolve_generation_domain(
     classification: ClassificationResult,
     vacancy: VacancyClassificationInput,
+    *,
+    has_substantive_description: bool = False,
 ) -> ClassificationResult:
     """Select a master domain from vacancy facts when diagnosis is uncertain."""
     if classification.selected_domain is not None:
@@ -325,7 +331,7 @@ def resolve_generation_domain(
             *vacancy.deliverables,
         )
     ).strip()
-    if not vacancy_text or not function_text:
+    if not vacancy_text or (not function_text and not has_substantive_description):
         raise MasterFirstGenerationError(
             "Generation requires usable vacancy information for master selection"
         )
@@ -510,6 +516,7 @@ def generate_master_first_documents(
     classification = resolve_generation_domain(
         diagnostic_classification,
         _requirements(job_snapshot),
+        has_substantive_description=_has_substantive_description(job_snapshot),
     )
     domain = classification.selected_domain
     if domain is None:

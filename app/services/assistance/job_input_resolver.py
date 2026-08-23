@@ -344,7 +344,7 @@ class JobInputResolver:
         )
         stable_key = f"{source}\n{title}\n{company_name}".encode()
         identifier = f"input-{hashlib.sha256(stable_key).hexdigest()[:16]}"
-        return JobSnapshot(
+        snapshot = JobSnapshot(
             id=identifier,
             company=company_name,
             job_title=title,
@@ -360,6 +360,8 @@ class JobInputResolver:
             original_description=description,
             requirements=extract_job_requirements(description),
         )
+        object.__setattr__(snapshot, "_structured_vacancy_markdown", description)
+        return snapshot
 
     def from_description_file(
         self,

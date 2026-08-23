@@ -52,6 +52,38 @@ def test_description_file_preserves_overrides(tmp_path: Path) -> None:
     assert snapshot.job_title == "Override Role"
 
 
+def test_description_file_preserves_structured_vacancy_text(tmp_path: Path) -> None:
+    path = tmp_path / "pastry-maker.md"
+    path.write_text(
+        "JOB TITLE: PASTRY MAKER\n\nDESCRIPTION\n"
+        "Prepares raw and auxiliary materials necessary for the manufacturing "
+        "process. Weighs and doses ingredients according to recipes and "
+        "technological sheets. Prepares doughs and fillings for pastry products. "
+        "Checks the degree of baking of the products.",
+        encoding="utf-8",
+    )
+
+    snapshot = JobInputResolver().from_description_file(
+        path,
+        company="Example Bakery",
+        job_title="PASTRY MAKER",
+    )
+
+    assert (
+        snapshot._structured_vacancy_markdown == snapshot.original_description
+    )
+    assert snapshot.requirements.responsibilities
+    assert not snapshot.requirements.education_requirements
+
+
+def test_empty_description_file_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "empty.md"
+    path.write_text("   ", encoding="utf-8")
+
+    with pytest.raises(JobInputError, match="description is empty"):
+        JobInputResolver().from_description_file(path)
+
+
 def test_database_job_resolves_snapshot_and_extracts_requirements(
     tmp_path: Path,
 ) -> None:

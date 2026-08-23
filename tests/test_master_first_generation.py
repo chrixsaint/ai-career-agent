@@ -369,6 +369,29 @@ def test_fallback_transferable_uses_closest_software_master(tmp_path: Path) -> N
     assert result["cover_letter_pdf"].is_file()
 
 
+def test_substantive_local_description_generates_with_sparse_requirements(
+    tmp_path: Path,
+) -> None:
+    job = _backend_job().model_copy(
+        update={
+            "job_title": "PASTRY MAKER",
+            "original_description": (
+                "Prepares raw and auxiliary materials necessary for the manufacturing "
+                "process. Weighs and doses ingredients according to recipes and "
+                "technological sheets. Prepares doughs and fillings for pastry "
+                "products."
+            ),
+            "requirements": JobRequirements(),
+        }
+    )
+
+    result = generate_master_first_documents(job, output_root=tmp_path)
+
+    assert result["generation_classification"].selected_domain is not None
+    assert result["resume"].output_path.is_file()
+    assert result["cover_letter_pdf"].is_file()
+
+
 def test_fallback_transferable_uses_closest_support_master(tmp_path: Path) -> None:
     job = _backend_job().model_copy(
         update={

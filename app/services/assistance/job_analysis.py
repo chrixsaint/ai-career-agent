@@ -227,16 +227,20 @@ _DOMAIN_CONTEXT_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 _RESPONSIBILITY_VERBS = re.compile(
-    r"\b(?:build|built|building|design|designed|designing|develop|developed|"
-    r"developing|implement|implemented|implementing|maintain|maintained|"
-    r"maintaining|enable|enabled|enabling|report|reported|reporting|solve|"
-    r"solved|solving|analyze|analyzed|analyzing|analyse|analysed|analysing|"
-    r"support|supported|supporting|improve|improved|improving|influence|"
-    r"influenced|influencing|mentor|mentored|mentoring|lead|led|leading|"
-    r"deliver|delivered|delivering|create|created|creating|operate|operated|"
-    r"operating|coordinate|coordinated|coordinating|conduct|conducted|"
-    r"conducting|debug|debugged|debugging|fix|fixed|fixing|review|reviewed|"
-    r"reviewing|manage|managed|managing)\b",
+    r"\b(?:build|builds|built|building|design|designs|designed|designing|"
+    r"develop|develops|developed|developing|implement|implements|implemented|"
+    r"implementing|maintain|maintains|maintained|maintaining|prepare|prepares|"
+    r"prepared|preparing|weigh|weighs|weighed|weighing|check|checks|checked|"
+    r"checking|enable|enables|enabled|enabling|report|reports|reported|"
+    r"reporting|solve|solves|solved|solving|analyze|analyzes|analyzed|analyzing|"
+    r"analyse|analyses|analysed|analysing|support|supports|supported|supporting|"
+    r"improve|improves|improved|improving|influence|influences|influenced|"
+    r"influencing|mentor|mentors|mentored|mentoring|lead|leads|led|leading|"
+    r"deliver|delivers|delivered|delivering|create|creates|created|creating|"
+    r"operate|operates|operated|operating|coordinate|coordinates|coordinated|"
+    r"coordinating|conduct|conducts|conducted|conducting|debug|debugs|debugged|"
+    r"debugging|fix|fixes|fixed|fixing|review|reviews|reviewed|reviewing|"
+    r"manage|manages|managed|managing)\b",
     re.IGNORECASE,
 )
 
@@ -347,7 +351,8 @@ def extract_job_requirements(description: str | None) -> JobRequirements:
             add("deliverables", candidate, line)
 
         education_match = re.search(
-            r"\b(?:studying|degree|bachelor|master|college|"
+            r"\b(?:studying|bachelor(?:'s)?|master(?:'s)?|college|"
+            r"university|academic degree|degree in|degree of education|"
             r"computer science|information technology)\b",
             candidate,
             re.IGNORECASE,
