@@ -465,4 +465,4 @@ Contributions should follow the documented workflow and standards:
 
 ## License
 
-There is currently no LICENSE(#) file in this repository.
+There is currently no {LICENSE](#) file in this repository.
