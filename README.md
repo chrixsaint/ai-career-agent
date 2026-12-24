@@ -1,5 +1,9 @@
 # AI Career Agent
 
+> Part of the **AI Job & PhD Application Agent**. This repository is the companion Python service that collects jobs from 8 sources, classifies them with evidence-based rules, and validates generated application documents. Start with the main repository: [n8n-ai-career-pipeline](https://github.com/chrixsaint/n8n-ai-career-pipeline).
+
+**In plain terms:** this service gathers job postings from 8 public job APIs and company careers sites, stores them in a PostgreSQL database, and removes duplicates. The n8n workflow in the main repository pulls newly collected jobs from this service's API and treats them as one more job source. The service can also check which of my approved CV profiles fits a vacancy, show the evidence behind that decision, and check generated CV and cover-letter files before I review them. It is a personal project. Nothing is sent or submitted automatically.
+
 AI Career Agent is a local-first Python system with two connected capabilities:
 
 1. Job discovery and collection from multiple provider collectors.
@@ -409,6 +413,8 @@ uv run alembic upgrade head
 ```
 
 ## Testing and Code Quality
+
+The project has a pytest suite of 73 test files with more than 1,000 test cases.
 
 Run full suite:
 
